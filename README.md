@@ -40,6 +40,18 @@ These commands read local safetensors on CPU and write standalone HTML and JSON.
 - **Plain LoRA.** A 3 × 4 linear-weight fixture generated and merged with PEFT gave a pre-rounding update norm of 5.1028485 and numerical rank 2. The compact calculation works on the adapter factors. Optimized libraries can round the final stored weights differently. [Supported adapter contract](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md)
 - **Pythia training snapshots.** Between steps 1000 and 3000 of Pythia-70M, 70,410,273 of 70,426,624 represented coordinates changed. Whole-checkpoint symmetric relative L2 was 0.844296. Direct NumPy calculations reproduced the per-block and whole-checkpoint values. These snapshots have a documented training history. Similarity measurements alone cannot establish descent, distinguish all shared-base models, or identify a distillation teacher. [Validation and limitations](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
 
+## Experimental studies
+
+| Question | Command | Interpretation |
+|---|---|---|
+| Can a structural rule retrieve a documented weight source from a declared pool? | `mergelens research relationships` | Compares selections and abstentions with known labels. Unknown histories stay unscored. |
+| How do representations change on the same inputs? | `mergelens research representations` | Linear CKA and sample-space principal angles on aligned saved activations |
+| How are selected SAE decoder rows oriented? | `mergelens research sae-decoder` | Row norms and within-dictionary cosine similarities |
+| Which inspection order recovers more measured effect at a fixed cost? | `mergelens inspection rank` | Budgeted yields against uniform, depth and grouped shuffle controls |
+| How do two declared affine interventions affect recorded vectors? | `mergelens inspection affine` | Operator spectra, order effects and projection geometry |
+
+On an exploratory roster of 11 cases, normalized L2 retrieved a documented source six times and a wrong source five times. On a separate held-out Pythia MLP restoration condition, a spectral ranking recovered 26.55% of measured effect at a two-module budget. Normalized L2 recovered 32.97% and uniform selection had an expected yield of 33.33%. These finite experiments establish neither reliable ancestry attribution nor a ranking advantage. Operator geometry alone cannot establish behavioural mediation. [Methods, examples and API](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/research.md) · [Inspection controls](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/inspection.md)
+
 ## Existing comparison tools
 
 `mergelens compare MODEL_A MODEL_B` offers weight, spectral and optional aligned-activation diagnostics. Add `--base SHARED_BASE` for task vectors. Its aggregate merge-compatibility heuristic has no established calibration against real merge outcomes. `mergelens diagnose merge.yaml` checks the supported MergeKit configuration subset. A generated configuration marked `schema_validated` passed the installed parser. [Interpretation limits](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LIMITATIONS.md)

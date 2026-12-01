@@ -29,7 +29,11 @@ def _rounded(values: np.ndarray, target: str) -> np.ndarray:
 
 
 def verify_conversion(
-    source: str | Path, candidate: str | Path, *, chunk_elements: int = 65536
+    source: str | Path,
+    candidate: str | Path,
+    *,
+    chunk_elements: int = 65536,
+    rounding_profile: bool = False,
 ) -> dict:
     """Compare a stored candidate to ordinary elementwise rounding of a source."""
     if type(chunk_elements) is not int or chunk_elements < 1:
@@ -39,6 +43,7 @@ def verify_conversion(
         _require_dense(cp)
     rows = []
     layers = defaultdict(list)
+    rounding_layers: dict[str, dict[str, list]] = defaultdict(lambda: defaultdict(list))
     for key in sorted(a.tensors.keys() | b.tensors.keys()):
         x, y = a.tensors.get(key), b.tensors.get(key)
         row: dict = {
@@ -70,11 +75,24 @@ def verify_conversion(
                     dtype = f"<u{actual.dtype.itemsize}"
                     changed += int(np.count_nonzero(e.view(dtype) != actual.view(dtype)))
                 row["bit_mismatches"] = changed
+            if rounding_profile:
+                for role, read in (("observed", y.read), ("expected", expected)):
+                    values = measure(
+                        x.read, read, x.size, chunk_elements, floating=True, collect_norms=True
+                    )
+                    row[role + "_from_source"] = values
+        if rounding_profile:
+            group = transformer_block_name(key) or "(outside recognized blocks)"
+            for role in ("observed", "expected"):
+                values = row.get(role + "_from_source", {"status": row["status"]})
+                rounding_layers[group][role].append(
+                    {"baseline": row["baseline"], "candidate": row["candidate"], **values}
+                )
         rows.append(row)
         layers[transformer_block_name(key) or "(outside recognized blocks)"].append(row)
     complete = bool(rows) and all("bit_mismatches" in r for r in rows)
     mismatch = any(r.get("bit_mismatches", 0) for r in rows)
-    return {
+    result = {
         "schema_version": "mergelens.conversion.v1",
         "producer_version": __version__,
         "source": {"role": "source", **a.identity(chunk_elements)},
@@ -88,3 +106,9 @@ def verify_conversion(
         "layers": {key: _group(value) for key, value in layers.items()},
         "tensors": rows,
     }
+    if rounding_profile:
+        result["rounding_profile"] = {
+            key: {role: _group(rows) for role, rows in profiles.items()}
+            for key, profiles in rounding_layers.items()
+        }
+    return result

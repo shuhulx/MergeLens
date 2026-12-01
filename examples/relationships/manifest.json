@@ -1,0 +1,239 @@
+{
+  "schema_version": "mergelens.relationship-study.v1",
+  "specification": {
+    "coordinate_scope": "Pythia gpt_neox.layers.0.attention.dense.weight[:32,:32]; SmolLM2 model.layers.0.self_attn.o_proj.weight[:32,:32]; other controls directly 32x32; inputs use SHA256 of contiguous little endian float64 slice bytes",
+    "independent_unit": "model_family",
+    "selection": "descriptive exploratory population; fixed full-range bounds for nearest L2, spectral, cosine; exact equality for changed_fraction",
+    "exclusions": "no independent full LLM training runs or documented teacher-output data; slices cannot identify model-wide history",
+    "thresholds": {
+      "normalized_l2": 2.0,
+      "changed_fraction": 0.0,
+      "cosine": -1.0,
+      "spectral_overlap": 0.0
+    },
+    "cases": [
+      {
+        "id": "step2000",
+        "target": "7cfdaf2e6c7e7250584dba9be3b348b823c2ee8e3abd46527e3bd2306dc2a811",
+        "candidates": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c",
+          "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f"
+        ],
+        "source_ids": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c"
+        ],
+        "kind": "documented_descendant",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Pythia run, step1000 precedes step2000; target is a documented later state, relation to exact earlier file is metadata",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "step3000",
+        "target": "b4692cff165d2c0ec899b5bc08d64afbda52810616e1feed887e4c142f3e8a78",
+        "candidates": [
+          "7cfdaf2e6c7e7250584dba9be3b348b823c2ee8e3abd46527e3bd2306dc2a811",
+          "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f"
+        ],
+        "source_ids": [
+          "7cfdaf2e6c7e7250584dba9be3b348b823c2ee8e3abd46527e3bd2306dc2a811"
+        ],
+        "kind": "documented_descendant",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Pythia run, earlier available state, selected independently of candidate distances",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "source-absent",
+        "target": "b4692cff165d2c0ec899b5bc08d64afbda52810616e1feed887e4c142f3e8a78",
+        "candidates": [
+          "ccd50c355b1610a628e696a67d6757acf56af3416012b6d569a7f0f234082cce",
+          "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f"
+        ],
+        "source_ids": [
+          "7cfdaf2e6c7e7250584dba9be3b348b823c2ee8e3abd46527e3bd2306dc2a811"
+        ],
+        "kind": "documented_absence",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Removed recorded earlier snapshot from the candidate pool",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "shared-base",
+        "target": "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f",
+        "candidates": [
+          "ccd50c355b1610a628e696a67d6757acf56af3416012b6d569a7f0f234082cce",
+          "7cfdaf2e6c7e7250584dba9be3b348b823c2ee8e3abd46527e3bd2306dc2a811"
+        ],
+        "source_ids": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c"
+        ],
+        "kind": "shared_base_siblings",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Constructed independent additive shifts; sibling shares the base but is not the generating source",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "low-rank",
+        "target": "161001ec1cdbb808c13fbb91c7b049e3f02c2706cdbb91b6d33af1483684bc7c",
+        "candidates": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c",
+          "ccd50c355b1610a628e696a67d6757acf56af3416012b6d569a7f0f234082cce"
+        ],
+        "source_ids": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c"
+        ],
+        "kind": "adapter",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Constructed rank-two shift of step1000 slice",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "two-parent",
+        "target": "7f01b9ef5ff31b9629db711d4f0d6813e1298eed581f6c320f71df1b0db587b9",
+        "candidates": [
+          "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f",
+          "ccd50c355b1610a628e696a67d6757acf56af3416012b6d569a7f0f234082cce",
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c"
+        ],
+        "source_ids": [
+          "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f",
+          "ccd50c355b1610a628e696a67d6757acf56af3416012b6d569a7f0f234082cce"
+        ],
+        "kind": "linear_merge",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Constructed equal-weight blend; successful retrieval means any one declared parent",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "conversion",
+        "target": "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c",
+        "candidates": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c",
+          "2f17d769234c92a03834b75d5f4a44fd13412647664bfe82fe07153ce133260f"
+        ],
+        "source_ids": [
+          "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c"
+        ],
+        "kind": "conversion",
+        "family": "one-pythia-training-run",
+        "split": "exploratory",
+        "evidence": "Constructed F32 to F16 round-to-nearest",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "smollm2-instruction",
+        "target": "eb396f439ea6a1ce9616baf54c1b508e14b492754fc4694c848fc7b0bb45c62b",
+        "candidates": [
+          "572bf3138f9b68def15ccb5309c637d519e5fd88c0f1bc304a31d872bd485897",
+          "b68df8f236a059ff827e6718b4b8650fe65ad189c4111530454d27986f637bf7"
+        ],
+        "source_ids": [
+          "572bf3138f9b68def15ccb5309c637d519e5fd88c0f1bc304a31d872bd485897"
+        ],
+        "kind": "documented_descendant",
+        "family": "smollm2-135m",
+        "split": "exploratory",
+        "evidence": "Public model card identifies the base; alternative is a constructed perturbation of that base",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "independent-training",
+        "target": "7d7e099a70cf3ca988a8027f90915274de6c257627f4763983155f8c96a896c1",
+        "candidates": [
+          "946858e4abb29524870b124e41d7094c5dfb6a8a041da2b8dfd335c0dbc242d5",
+          "fe4129749823e548907bc92f128711f43721ea5e4aabfdc34b269ee50448ea22"
+        ],
+        "source_ids": [],
+        "kind": "independent_training",
+        "family": "synthetic-linear-regression",
+        "split": "exploratory",
+        "evidence": "Identical architecture; independent random initializations and separate synthetic training draws; neither candidate produced the target",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "copy",
+        "target": "02bed905e78fc06452321c4e8c0f7b6f3b84c24eadb21924a95b13916d3e3cda",
+        "candidates": [
+          "02bed905e78fc06452321c4e8c0f7b6f3b84c24eadb21924a95b13916d3e3cda",
+          "f973c4ecfa6edc0ea7930306a34a68c3b78b2e177036c7c7169ca7324c48a1b4",
+          "113a6fddd5cc0c3ebbbed67b432acbcb6f9e155db24eda088f933c92e87068d9"
+        ],
+        "source_ids": [
+          "02bed905e78fc06452321c4e8c0f7b6f3b84c24eadb21924a95b13916d3e3cda"
+        ],
+        "kind": "copy",
+        "family": "dyadic-control",
+        "split": "exploratory",
+        "evidence": "Same observed target for exact copy and arithmetic mean of two different matrices",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      },
+      {
+        "id": "two-distinct-parents",
+        "target": "02bed905e78fc06452321c4e8c0f7b6f3b84c24eadb21924a95b13916d3e3cda",
+        "candidates": [
+          "02bed905e78fc06452321c4e8c0f7b6f3b84c24eadb21924a95b13916d3e3cda",
+          "f973c4ecfa6edc0ea7930306a34a68c3b78b2e177036c7c7169ca7324c48a1b4",
+          "113a6fddd5cc0c3ebbbed67b432acbcb6f9e155db24eda088f933c92e87068d9"
+        ],
+        "source_ids": [
+          "f973c4ecfa6edc0ea7930306a34a68c3b78b2e177036c7c7169ca7324c48a1b4",
+          "113a6fddd5cc0c3ebbbed67b432acbcb6f9e155db24eda088f933c92e87068d9"
+        ],
+        "kind": "linear_merge",
+        "family": "dyadic-control",
+        "split": "exploratory",
+        "evidence": "Same observed target for exact copy and arithmetic mean of two different matrices",
+        "selection_basis": "declared constructed sources or earlier recorded snapshot in this restricted population"
+      }
+    ],
+    "observations_sha256": "d6c0dfb813e56c1f59ffb24abd5649994a0d0df840a4a55b5deb5278666f0900",
+    "source_records": [
+      {
+        "repo": "EleutherAI/pythia-70m",
+        "revision": "0fa739a8417c3c7d2a98ed3b283cacec67fd61df",
+        "weights_sha256": "09883f904c4a50de85c682cdfa0434aaf34e62392fe883e58410d12d39b1ee88",
+        "source_slice_sha256": "5a9ed6367dd21a5a3e131b30d7cdcd2c935327a7ebba3d75f60c7770fa8d2d5c",
+        "license": "Apache-2.0"
+      },
+      {
+        "repo": "EleutherAI/pythia-70m",
+        "revision": "978373d6e469beb1131434e60a4c3cad051620a2",
+        "weights_sha256": "2797aae83a6f65521e58345929853ff176890161743afee9db3d030b72f7bb90",
+        "source_slice_sha256": "7cfdaf2e6c7e7250584dba9be3b348b823c2ee8e3abd46527e3bd2306dc2a811",
+        "license": "Apache-2.0"
+      },
+      {
+        "repo": "EleutherAI/pythia-70m",
+        "revision": "58dcbb5909a770307c4e857ba0d74e2343cbf406",
+        "weights_sha256": "da2767b663c1a80cecd89c33f182cbba924de43e6474c51f214d1b2e807e7b4a",
+        "source_slice_sha256": "b4692cff165d2c0ec899b5bc08d64afbda52810616e1feed887e4c142f3e8a78",
+        "license": "Apache-2.0"
+      },
+      {
+        "repo": "HuggingFaceTB/SmolLM2-135M",
+        "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+        "weights_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+        "source_slice_sha256": "572bf3138f9b68def15ccb5309c637d519e5fd88c0f1bc304a31d872bd485897",
+        "license": "Apache-2.0"
+      },
+      {
+        "repo": "HuggingFaceTB/SmolLM2-135M-Instruct",
+        "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+        "weights_sha256": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c",
+        "source_slice_sha256": "eb396f439ea6a1ce9616baf54c1b508e14b492754fc4694c848fc7b0bb45c62b",
+        "license": "Apache-2.0"
+      }
+    ]
+  },
+  "specification_sha256": "dfe6137c2b1935245f9ee4cfa16165d5a66b93933d8b266d08d541b684b8e13f",
+  "observations": {
+    "file": "observations.json",
+    "sha256": "d6c0dfb813e56c1f59ffb24abd5649994a0d0df840a4a55b5deb5278666f0900"
+  }
+}

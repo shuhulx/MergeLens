@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from mergelens.__about__ import __version__
+from mergelens.compare.loader import has_packed_weight_keys
 from mergelens.precise.measure import Read, measure
 from mergelens.precise.storage import DTYPES, FLOATS, Checkpoint, Tensor
 
@@ -163,7 +164,9 @@ def _require_dense(cp: Checkpoint) -> None:
         config_path.is_file()
         and json.loads(config_path.read_text()).get("quantization_config") is not None
     ):
-        raise ValueError("Quantized model merging is unsupported")
+        raise ValueError("Quantized model weights are unsupported")
+    if has_packed_weight_keys(cp.tensors):
+        raise ValueError("Recognized packed quantization buffers are unsupported")
 
 
 def verify_recipe(
@@ -207,6 +210,11 @@ def verify_recipe(
                 raise ValueError("Each linear parent needs path and coefficient")
             sources.append(Checkpoint(path.parent / item["path"]))
             weights.append(_number(item["coefficient"], "coefficient"))
+        try:
+            for cp in (*sources, actual):
+                _require_dense(cp)
+        except ValueError as exc:
+            unsupported = str(exc)
         parent_ids = [p.identity(chunk_elements) for p in sources]
         accumulation = "float64; sequential products and addition in listed order, then IEEE cast to output_dtype"
         adapter_id = None

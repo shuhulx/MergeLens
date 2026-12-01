@@ -98,6 +98,8 @@ def compare_models(
         candidates = handles[1:]
         explicit_shared_base = False
 
+    for handle in (reference, *candidates):
+        handle.require_dense_comparison()
     coverages = [
         comparison_coverage(
             reference,

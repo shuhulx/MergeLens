@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mergelens"
 dynamic = ["version"]
-description = "Measure checkpoint changes, verify supplied transformations and compare training snapshots."
+description = "Compare checkpoints, verify merge recipes and study representation drift and inspection yields."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"

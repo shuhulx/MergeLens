@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Generator
+from collections.abc import Generator, Iterable
 from math import prod
 from pathlib import Path
 from typing import cast
@@ -42,6 +42,16 @@ _LAYER_TYPE_PATTERNS = {
 _FLOATING_DTYPES = {"F16", "BF16", "F32", "F64"}
 
 
+def has_packed_weight_keys(names: Iterable[str]) -> bool:
+    suffixes = (
+        ".qweight",
+        ".qzeros",
+        ".quant_state.bitsandbytes__nf4",
+        ".quant_state.bitsandbytes__fp4",
+    )
+    return any(name.endswith(suffixes) for name in names)
+
+
 def classify_layer(name: str) -> LayerType:
     """Classify a layer name into a LayerType."""
     name_lower = name.lower()
@@ -69,6 +79,12 @@ class ModelHandle:
         self._tensor_shapes: dict[str, tuple[int, ...]] = {}
         self._tensor_dtypes: dict[str, str] = {}
         self._resolve_files()
+
+    def require_dense_comparison(self) -> None:
+        if (self._metadata.config or {}).get(
+            "quantization_config"
+        ) is not None or has_packed_weight_keys(self._tensor_names):
+            raise ValueError("Packed quantized checkpoint comparison is unsupported")
 
     def _resolve_files(self) -> None:
         """Resolve safetensors file paths."""

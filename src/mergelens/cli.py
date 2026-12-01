@@ -10,11 +10,16 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from mergelens.inspection.cli import app as inspection_app
+from mergelens.research.cli import app as research_app
+
 app = typer.Typer(
     name="mergelens",
     help="Experimental static inspection for homologous LLM checkpoints.",
     no_args_is_help=True,
 )
+app.add_typer(research_app, name="research")
+app.add_typer(inspection_app, name="inspection")
 console = Console()
 
 
@@ -410,6 +415,7 @@ def verify_conversion_command(
     source: Path,
     candidate: Path,
     chunk_elements: int = typer.Option(65536, min=1),
+    rounding_profile: bool = typer.Option(False, "--rounding-profile"),
     output_json: Path | None = typer.Option(None, "--json"),
     report: Path | None = typer.Option(None, "--report"),
 ) -> None:
@@ -418,7 +424,9 @@ def verify_conversion_command(
     from mergelens.precise.report import summary, write_report
 
     try:
-        result = verify_conversion(source, candidate, chunk_elements=chunk_elements)
+        result = verify_conversion(
+            source, candidate, chunk_elements=chunk_elements, rounding_profile=rounding_profile
+        )
         write_report(result, output_json, report)
     except (ValueError, OSError) as exc:
         raise typer.BadParameter(str(exc)) from exc

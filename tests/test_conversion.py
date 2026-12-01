@@ -33,6 +33,27 @@ def test_dense_conversion_oracle_and_signed_zero(tmp_path):
         verify_conversion(source, candidate)
 
 
+def test_rounding_profile_separates_expected_and_observed_update(tmp_path):
+    source = tmp_path / "a.safetensors"
+    observed = tmp_path / "b.safetensors"
+    x = torch.tensor([1.1, -1.2, 0.0, -0.0], dtype=torch.float32)
+    exact = x.half()
+    y = exact.clone()
+    y[2] = 0.25
+    name = "model.layers.0.weight"
+    save_file({name: x}, source)
+    save_file({name: y}, observed)
+    r = verify_conversion(source, observed, chunk_elements=1, rounding_profile=True)
+    layer = r["rounding_profile"]["model.layers.0"]
+    assert layer["expected"]["delta_l2"] == pytest.approx(
+        torch.linalg.norm(exact.double() - x.double()).item()
+    )
+    assert layer["observed"]["delta_l2"] == pytest.approx(
+        torch.linalg.norm(y.double() - x.double()).item()
+    )
+    assert r["layers"]["model.layers.0"]["delta_l2"] == pytest.approx(0.25)
+
+
 def test_report_paths_cannot_replace_source_or_partially_publish(tmp_path):
     import os
 

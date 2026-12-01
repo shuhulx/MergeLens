@@ -2,6 +2,9 @@
 
 ## 3.0.0
 
+- Add experimental studies of source retrieval, aligned activation drift, SAE decoder geometry, inspection budgets and affine controls.
+- Report unavailable leading subspaces when a spectral cutoff splits a numerical tie, reject unsupported dense-checkpoint layouts and add optional expected/observed rounding profiles.
+
 - Require Python 3.11+ and a patched filelock dependency.
 - Add floating conversion residuals, signed-zero checks, experiment bundle verification and a process-level benchmark.
 - Bind extracted activation identities to actual attended tokens.

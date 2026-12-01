@@ -201,9 +201,16 @@ def spectral_subspace_overlap(a: torch.Tensor, b: torch.Tensor, k: int = 64) -> 
     matrix_b = flatten_to_2d(b)
     if min(matrix_a.shape) < 2 or min(matrix_b.shape) < 2:
         raise ValueError("Spectral overlap requires matrices with at least two rows and columns.")
-    u_a, _, _ = bounded_full_svd(matrix_a, k=k)
-    u_b, _, _ = bounded_full_svd(matrix_b, k=k)
-    retained_rank = min(u_a.shape[1], u_b.shape[1])
+    u_a, s_a, _ = bounded_full_svd(matrix_a, k=k + 1)
+    u_b, s_b, _ = bounded_full_svd(matrix_b, k=k + 1)
+    retained_rank = min(k, u_a.shape[1], u_b.shape[1])
+    for values, shape in ((s_a, matrix_a.shape), (s_b, matrix_b.shape)):
+        if 0 < retained_rank < len(values):
+            tol = torch.finfo(values.dtype).eps * max(shape) * values[0]
+            if values[retained_rank - 1] - values[retained_rank] <= tol:
+                raise DegenerateMetricInputError(
+                    "Leading spectral subspace is ambiguous at a tied cutoff"
+                )
     if retained_rank == 0:
         raise DegenerateMetricInputError(
             "Spectral overlap is undefined when either matrix has numerical rank zero."
@@ -335,7 +342,9 @@ def cka_similarity(activations_a: torch.Tensor, activations_b: torch.Tensor) -> 
     y = y - y[0]
     x = x - x.mean(dim=0, keepdim=True)
     y = y - y.mean(dim=0, keepdim=True)
-    if x.shape[0] <= min(x.shape[1], y.shape[1]):
+    # For heterogeneous widths, the feature-space denominator involves the
+    # square of the larger width even when its peer has very few features.
+    if x.shape[0] <= max(x.shape[1], y.shape[1]):
         gram_x, gram_y = x @ x.T, y @ y.T
         numerator = float((gram_x * gram_y).sum())
         x_norm = float(gram_x.norm())

@@ -31,6 +31,10 @@ def _compare_indexed(
     *,
     collect_norms: bool = False,
 ) -> dict:
+    from mergelens.precise.recipe import _require_dense
+
+    for checkpoint in (a, b):
+        _require_dense(checkpoint)
     rows: list[dict] = []
     for name in sorted(a.tensors.keys() | b.tensors.keys()):
         left, right = a.tensors.get(name), b.tensors.get(name)

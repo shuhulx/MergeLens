@@ -165,3 +165,8 @@ def test_effective_rank_and_energy_against_spectrum_across_scales():
                 singular.max() ** 2 / (singular @ singular)
             )
     assert effective_rank(torch.eye(3) * 2e38) == pytest.approx(3)
+
+
+def test_tied_leading_singular_cutoff_is_unavailable():
+    with pytest.raises(ValueError, match="ambiguous"):
+        spectral_subspace_overlap(torch.diag(torch.tensor([3.0, 3.0, 1.0])), torch.eye(3), k=1)

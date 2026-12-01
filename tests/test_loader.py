@@ -153,3 +153,12 @@ def test_remote_shard_downloads_are_revision_pinned_and_fail_closed(tmp_path, mo
     with pytest.raises(FileNotFoundError, match="Incomplete checkpoint download"):
         ModelHandle("org/model")
     assert revisions == ["immutable-sha", "immutable-sha"]
+
+
+def test_index_cannot_silently_relabel_or_omit_tensors(tmp_path):
+    save_file({"actual": torch.ones(2)}, str(tmp_path / "part.safetensors"))
+    (tmp_path / "model.safetensors.index.json").write_text(
+        json.dumps({"weight_map": {"declared": "part.safetensors"}})
+    )
+    with pytest.raises(ValueError, match="weight_map"):
+        ModelHandle(str(tmp_path))

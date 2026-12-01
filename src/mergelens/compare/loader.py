@@ -72,6 +72,7 @@ class ModelHandle:
 
     def _resolve_files(self) -> None:
         """Resolve safetensors file paths."""
+        weight_map = None
         if self._is_local:
             local_dir = Path(self._resolved_path)
             index_files = sorted(local_dir.glob("*.safetensors.index.json"))
@@ -83,6 +84,10 @@ class ModelHandle:
                 if not isinstance(weight_map, dict):
                     raise ValueError(f"Invalid safetensors index: {index_files[0]}")
                 expected = sorted({str(value) for value in weight_map.values()})
+                if any(Path(name).is_absolute() or ".." in Path(name).parts for name in expected):
+                    raise ValueError(
+                        "Index shard names must be relative to the checkpoint directory."
+                    )
                 missing = [name for name in expected if not (local_dir / name).is_file()]
                 if missing:
                     raise FileNotFoundError(
@@ -123,7 +128,20 @@ class ModelHandle:
                     self._tensor_shapes[name] = tuple(tensor_slice.get_shape())
                     self._tensor_dtypes[name] = str(tensor_slice.get_dtype())
 
+        if weight_map is not None:
+            observed = {
+                name: path.relative_to(local_dir).as_posix()
+                for name, path in self._tensor_to_file.items()
+            }
+            if observed != weight_map:
+                raise ValueError("Safetensors shard headers disagree with the index weight_map.")
+
         self._tensor_names = sorted(self._tensor_to_file, key=tensor_sort_key)
+
+    @property
+    def shard_files(self) -> tuple[Path, ...]:
+        """Validated files contributing tensor payloads to this handle."""
+        return tuple(self._files)
 
     @property
     def tensor_names(self) -> list[str]:
@@ -207,10 +225,19 @@ def tensor_sort_key(name: str) -> tuple[tuple[int, ...], str]:
     return (numbers if numbers else (1_000_000_000,), name)
 
 
+_BLOCK_NAME = re.compile(r"(?:^|\.)(?:layers?|blocks?|h)\.(\d+)(?=\.|$)")
+
+
+def transformer_block_name(name: str) -> str | None:
+    """Prefix including the stack name and block index, when recognized."""
+    match = _BLOCK_NAME.search(name)
+    return name[: match.end()] if match else None
+
+
 def transformer_block_index(name: str) -> int | None:
     """Infer a transformer block index, distinct from tensor list position."""
 
-    match = re.search(r"(?:^|\.)(?:layers?|blocks?|h)\.(\d+)(?:\.|$)", name)
+    match = _BLOCK_NAME.search(name)
     return int(match.group(1)) if match else None
 
 
@@ -270,7 +297,7 @@ def comparison_coverage(
                             tensor_name=name,
                             reference_dtype=reference_dtype,
                             candidate_dtype=candidate_dtype,
-                            reason="Floating dtypes differ; diagnostics compare float32 values.",
+                            reason="Floating dtypes differ; diagnostics preserve float64 and promote lower precision to float32.",
                         )
                     )
         else:
@@ -331,7 +358,7 @@ def comparison_coverage(
         )
     if floating_dtype_mismatches:
         warnings.append(
-            f"{len(floating_dtype_mismatches)} comparable tensor(s) use different floating dtypes; diagnostics cast to float32."
+            f"{len(floating_dtype_mismatches)} comparable tensor(s) use different floating dtypes; diagnostics preserve float64 and promote lower precision to float32."
         )
     if not compatible_names:
         unsupported_conditions.append("No exact-shape-compatible tensor names were found.")

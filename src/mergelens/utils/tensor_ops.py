@@ -8,6 +8,15 @@ import numpy as np
 import torch
 
 
+def metric_float(tensor: torch.Tensor) -> torch.Tensor:
+    """Preserve double inputs and promote lower precision to float32."""
+    return tensor if tensor.dtype == torch.float64 else tensor.float()
+
+
+def _double(tensor: torch.Tensor) -> torch.Tensor:
+    return tensor.cpu().double() if tensor.device.type == "mps" else tensor.double()
+
+
 def flatten_to_2d(tensor: torch.Tensor) -> torch.Tensor:
     """Flatten tensor to 2D matrix for SVD and other operations.
 
@@ -32,9 +41,7 @@ class SVDResourceLimitError(ValueError):
 
 
 def _prepare_bounded_svd_input(matrix: torch.Tensor) -> torch.Tensor:
-    matrix = flatten_to_2d(matrix).float()
-    if not bool(torch.isfinite(matrix).all()):
-        raise ValueError("SVD input contains NaN or infinite values.")
+    matrix = flatten_to_2d(matrix)
     if matrix.numel() > MAX_ELEMENTS_FOR_SVD:
         raise SVDResourceLimitError(
             f"Tensor has {matrix.numel():,} elements, above the "
@@ -45,6 +52,9 @@ def _prepare_bounded_svd_input(matrix: torch.Tensor) -> torch.Tensor:
             f"Tensor minimum dimension is {min(matrix.shape):,}, above the "
             f"{MAX_SVD_DIMENSION:,}-dimension full-SVD limit."
         )
+    matrix = metric_float(matrix)
+    if not bool(torch.isfinite(matrix).all()):
+        raise ValueError("SVD input contains NaN or infinite values.")
     return matrix
 
 
@@ -104,7 +114,9 @@ def effective_rank(matrix: torch.Tensor) -> float:
         torch.finfo(singular_values.dtype).eps * max(matrix_2d.shape) * float(singular_values[0])
     )
     singular_values = singular_values[singular_values > tolerance]
-    p = singular_values / singular_values.sum()
+    spectrum = _double(singular_values)
+    scaled = spectrum / spectrum[0]
+    p = scaled / scaled.sum()
     entropy = -(p * torch.log(p)).sum().item()
     return float(np.exp(entropy))
 
@@ -118,12 +130,12 @@ def grassmann_distance(U1: torch.Tensor, U2: torch.Tensor) -> float:
     if U1.shape[1] == 0 or U2.shape[1] == 0:
         return 1.0
     # Compute cosines of principal angles
-    q1, _ = torch.linalg.qr(U1, mode="reduced")
-    q2, _ = torch.linalg.qr(U2, mode="reduced")
+    q1, _ = torch.linalg.qr(_double(U1), mode="reduced")
+    q2, _ = torch.linalg.qr(_double(U2), mode="reduced")
     M = q1.T @ q2
     sigmas = torch.linalg.svdvals(M)
     sigmas = torch.clamp(sigmas, -1.0, 1.0)
-    tolerance = torch.finfo(sigmas.dtype).eps * max(U1.shape[0], U1.shape[1], U2.shape[1]) * 10
+    tolerance = 8 * torch.finfo(sigmas.dtype).eps
     sigmas = torch.where(torch.abs(1.0 - sigmas) <= tolerance, torch.ones_like(sigmas), sigmas)
     # Principal angles
     angles = torch.acos(sigmas)
@@ -143,4 +155,7 @@ def compute_task_vector(model_weights: torch.Tensor, base_weights: torch.Tensor)
             f"Exact tensor shape mismatch: {tuple(model_weights.shape)} vs "
             f"{tuple(base_weights.shape)}"
         )
-    return model_weights.float() - base_weights.float()
+    delta = metric_float(model_weights) - metric_float(base_weights)
+    if delta.dtype == torch.float32 and not torch.isfinite(delta).all():
+        delta = _double(model_weights) - _double(base_weights)
+    return delta

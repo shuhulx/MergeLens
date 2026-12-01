@@ -6,12 +6,17 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   static-checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -25,10 +30,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -38,8 +45,10 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pip
@@ -65,7 +74,7 @@ jobs:
         run: |
           python -m venv /tmp/mergelens-wheel
           wheel_path=$(find dist -name '*.whl' -print -quit)
-          /tmp/mergelens-wheel/bin/python -m pip install "${wheel_path}[report,mcp]" 'mergekit==0.1.4' pytest
+          /tmp/mergelens-wheel/bin/python -m pip install "${wheel_path}[report,mcp]" 'mergekit==0.1.5' 'transformers>=5.20.2,<6' 'accelerate>=1.16,<2' pytest
           /tmp/mergelens-wheel/bin/python -m pip check
           /tmp/mergelens-wheel/bin/python -c 'from mergelens.mcp.server import create_server; create_server()'
           /tmp/mergelens-wheel/bin/mergelens --version

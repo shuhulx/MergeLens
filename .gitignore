@@ -30,13 +30,6 @@ htmlcov/
 # Cache
 .diskcache/
 
-# IDE / tool config
-.claude/
-
-# Internal docs (not for public)
-MergeLens_PROJECT_SPEC.md
-LAUNCH_PLAN.md
-
 # Build artifacts
 *.so
 

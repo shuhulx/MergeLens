@@ -1,5 +1,6 @@
 """Known-answer and resource-policy tests for underlying diagnostic signals."""
 
+import numpy as np
 import pytest
 import torch
 
@@ -67,9 +68,13 @@ def test_nonfinite_inputs_fail_closed(bad):
 def test_directional_weight_divergence_is_experimental_and_not_default():
     first = torch.tensor([1.0, 2.0, 3.0])
     second = torch.tensor([3.0, 2.0, 1.0])
-    assert weight_distribution_divergence(first, second) >= 0.0
+    logits = first.double().numpy()
+    logits = logits / logits.std()
+    p = np.exp(logits) / np.exp(logits).sum()
+    expected = np.sum(p * np.log(p / p[::-1]))
+    assert weight_distribution_divergence(first, second) == pytest.approx(expected)
     assert "weight_distribution_divergence" not in DEFAULT_METRICS
-    assert weight_distribution_divergence(torch.tensor([1.0]), torch.tensor([2.0])) >= 0
+    assert weight_distribution_divergence(torch.tensor([1.0]), torch.tensor([2.0])) == 0
 
 
 def test_spectral_overlap_rejects_vectors_and_handles_matrices():
@@ -142,3 +147,21 @@ def test_every_svd_path_applies_resource_limit(monkeypatch):
 def test_registry_and_exact_signal_count_are_consistent():
     assert len(DIAGNOSTIC_METRIC_NAMES) == 9
     assert set(METRIC_REGISTRY) == set(DIAGNOSTIC_METRIC_NAMES)
+
+
+def test_effective_rank_and_energy_against_spectrum_across_scales():
+    from mergelens.utils.tensor_ops import effective_rank
+
+    # Orthogonal transformations preserve the singular spectrum.
+    rng = np.random.default_rng(76)
+    for scale in (1e-60, 1.0, 1e38):
+        for _ in range(8):
+            q, _ = np.linalg.qr(rng.normal(size=(6, 3)))
+            singular = rng.uniform(1, 2.5, size=3)
+            matrix = torch.tensor((q * singular) * scale)
+            p = singular / singular.sum()
+            assert effective_rank(matrix) == pytest.approx(np.exp(-p @ np.log(p)))
+            assert centered_task_vector_energy(matrix, k=1) == pytest.approx(
+                singular.max() ** 2 / (singular @ singular)
+            )
+    assert effective_rank(torch.eye(3) * 2e38) == pytest.approx(3)

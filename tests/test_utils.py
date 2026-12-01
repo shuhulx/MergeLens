@@ -232,3 +232,17 @@ class TestEstimateParamsFromConfig:
         params = _estimate_params_from_config(cfg)
         assert params is not None
         assert params > 0
+
+
+def test_principal_angle_is_invariant_to_zero_padding():
+    # Padding with ambient zero coordinates cannot rotate either subspace.
+    theta = 0.47
+    first = torch.zeros(900_000, 1)
+    second = torch.zeros_like(first)
+    first[0] = 1
+    second[0] = np.cos(theta)
+    second[1] = np.sin(theta)
+    for rows in (2, 1000, len(first)):
+        assert grassmann_distance(first[:rows], second[:rows]) == pytest.approx(
+            2 * theta / np.pi, abs=1e-6
+        )

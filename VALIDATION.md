@@ -29,3 +29,22 @@ MergeLens has not yet been tested as a predictor of real merge outcomes. The syn
 - MergeLens does not predict capability, safety, or instruction-following retention.
 
 For now, treat the raw measurements and coverage as the main output. The aggregate score and strategy suggestions remain labelled `heuristic_unvalidated` and should be checked against the finished model.
+
+## Checkpoint provenance
+
+A matching artifact hash verifies a copy under the chosen serialization. Coordinate similarity can help investigate a documented parent or merge recipe. Shared initialization, sibling fine-tunes and direct descent can all produce very similar weights. A linear blend can be checked against its stated sources and coefficients. A student trained on teacher outputs can have entirely different weight coordinates. Establishing training history requires independent records of the checkpoints, procedure and data.
+
+## Precision, transformations and training snapshots
+
+The exact comparison and recipe suites include float64 perturbations, negative controls for wrong coefficients and PEFT's merged-weight oracle. Independent dense NumPy calculations checked rank and energy against the compact LoRA decomposition. An ordered public Pythia-70M example (training steps 1000, 2000 and 3000) yielded whole-checkpoint symmetric relative L2 values 0.638421, 0.428873 and 0.844296 for adjacent pairs and endpoints. A separate float64 NumPy implementation reproduced all three values and block results; its largest absolute difference across the leading ten singular values of layer 0's attention output update was 2.45e-15 or less. These snapshots belong to one documented run. Coordinate resemblance alone cannot identify historical origin. [Pythia releases and training procedure](https://huggingface.co/EleutherAI/pythia-70m)
+
+## Reproduce the MergeKit positive and negative controls
+
+In a Python 3.12 environment, install the local MergeLens checkout and the optional upstream tools, then use a new output directory.
+
+```sh
+python -m pip install . 'mergekit==0.1.5' 'transformers>=5.20.2,<6' 'accelerate>=1.16,<2'
+python examples/mergekit_linear_fixture.py mergekit-example
+```
+
+The script creates two one-layer Llama checkpoints and invokes the actual `mergekit-yaml` executable on CPU. MergeKit normalizes weights 1 and 3. MergeLens verifies the resulting safetensors with the declared coefficients and repeats the measurement with reversed coefficients. The reported fixture produced zero and 3,243 out-of-tolerance coordinates respectively over 3,376 coordinates in 12 tensors. Both checks use zero tolerance and dyadic input values. The recipe verifier has an explicitly specified accumulation and cast policy. This exercise does not validate other MergeKit methods or bitwise equivalence for arbitrary floating inputs. [Executable fixture](examples/mergekit_linear_fixture.py)

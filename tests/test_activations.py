@@ -129,3 +129,12 @@ def test_activation_hooks_are_removed_and_outputs_are_detached():
     assert not output.requires_grad
     assert output.device.type == "cpu"
     assert extractor._hooks == []
+
+
+def test_pooling_rejects_empty_or_fractional_token_masks():
+    m = SequenceModel()
+    for mask in (torch.zeros((1, 2)), torch.tensor([[1.0, 0.5]])):
+        extractor = ActivationExtractor(m, ["embed"])
+        extractor.set_attention_mask(mask)
+        with extractor, pytest.raises(ValueError, match="binary mask"):
+            m(torch.tensor([[1, 2]]))

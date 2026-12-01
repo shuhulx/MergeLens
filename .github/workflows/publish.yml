@@ -2,21 +2,39 @@ name: Publish to PyPI
 
 on:
   workflow_dispatch:
+    inputs:
+      wheel_sha256:
+        description: SHA-256 of the independently verified wheel
+        required: true
+        type: string
+      sdist_sha256:
+        description: SHA-256 of the independently verified source distribution
+        required: true
+        type: string
+
+env:
+  SOURCE_DATE_EPOCH: "1580601600"
+  PYTHONHASHSEED: "0"
+  TZ: UTC
+  EXPECTED_WHEEL: ${{ inputs.wheel_sha256 }}
+  EXPECTED_SDIST: ${{ inputs.sdist_sha256 }}
 
 jobs:
-  publish:
+  verify:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Verify, build, and validate release artifacts
         run: |
-          pip install -e '.[dev,report,mcp]' 'mergekit==0.1.4' twine
+          pip install -e '.[dev,report,mcp]' 'mergekit==0.1.5' 'transformers>=5.20.2,<6' 'accelerate>=1.16,<2' 'peft==0.22.0' twine
           version=$(python -c 'from mergelens import __version__; print(__version__)')
           test "${GITHUB_REF_NAME}" = "v${version}"
           ruff check .
@@ -24,12 +42,41 @@ jobs:
           mypy src/mergelens
           pytest -q
           python -m build
-          twine check dist/*
+          twine check --strict dist/*
           python -m venv /tmp/mergelens-release
           wheel_path=$(find dist -name '*.whl' -print -quit)
           /tmp/mergelens-release/bin/python -m pip install "${wheel_path}[report,mcp]"
           /tmp/mergelens-release/bin/python -m pip check
           /tmp/mergelens-release/bin/mergelens --version
           /tmp/mergelens-release/bin/python -c 'from mergelens.mcp.server import create_server; create_server()'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: verified-distributions
+          path: dist/
+      - name: Verify approved distribution digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_WHEEL" =~ ^[a-f0-9]{64}$ && "$EXPECTED_SDIST" =~ ^[a-f0-9]{64}$ ]]
+          shopt -s nullglob dotglob
+          wheel=(dist/*.whl)
+          sdist=(dist/*.tar.gz)
+          files=(dist/*)
+          [[ ${#wheel[@]} -eq 1 && ${#sdist[@]} -eq 1 && ${#files[@]} -eq 2 ]]
+          printf '%s  %s\n' "$EXPECTED_WHEEL" "${wheel[0]}" "$EXPECTED_SDIST" "${sdist[0]}" | sha256sum --check --strict -
       - name: Publish
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

@@ -2,7 +2,7 @@
 
 MergeLens inspects checkpoints. It does not predict the quality of a finished merge.
 
-- The checkpoints need compatible tensor names, shapes, and floating-point dtypes. Tensors with different shapes or non-floating dtypes are skipped. Supported floating dtypes are compared in float32, and the conversion is recorded.
+- The checkpoints need compatible tensor names, shapes, and floating-point dtypes. Tensors with different shapes or non-floating dtypes are skipped. Float64 inputs retain double precision in pair diagnostics. Lower-precision inputs are promoted to float32, and mixed input dtypes are recorded.
 - Coverage may be partial when tensor names or shapes differ. MergeLens reports the missing coverage and withholds the aggregate score when it finds a known structural conflict.
 - Tensor metrics cannot tell you whether the merged model will retain capabilities, follow instructions, behave safely, or generate good output.
 - The aggregate weights, thresholds, risk tiers, and sensitivity band are hand-set. They have not been calibrated against a representative collection of real merge outcomes.
@@ -17,3 +17,9 @@ MergeLens inspects checkpoints. It does not predict the quality of a finished me
 - Passing the MergeKit parser only means that the generated configuration matches the schema. It does not mean the configuration will produce a useful model.
 
 Always test a completed merge on the behavior, capabilities, safety checks, and operating conditions that matter for your use case.
+
+## Ordered changes and low-rank updates
+
+Checkpoint-series order comes from the caller. Matching tensor coordinates and grouping keys by transformer-block name assume meaningful coordinate alignment. Partial coverage can differ between observations. Read the denominators before comparing any trajectory. Dense SVD uses a per-matrix size cap and reports its coverage separately. Missing spectra have no implied rank or energy.
+
+Adapter spectra describe the effective update of the supported ordinary float32 linear adapter before merge rounding. Rank is tolerance dependent, tiny modes can be unresolved, and squared Frobenius energy is a coordinate measure with no established calibration to output changes. Unsupported scaling rules, shared parameters, quantization and other PEFT versions require additional validation. [Definitions, bounds and reproduction](docs/series.md)

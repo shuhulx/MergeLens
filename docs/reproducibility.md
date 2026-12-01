@@ -1,0 +1,11 @@
+# Conversion and reproducibility
+
+`mergelens verify-conversion SOURCE CANDIDATE --json residuals.json --report residuals.html` compares every candidate coordinate to the expected round-to-nearest, ties-to-even target. Supported transitions are binary64 to binary32 and binary32 to binary16 or bfloat16. Residuals and per-block symmetric relative L2 use the rounded source as reference. A signed-zero change counts as a bit mismatch with zero numerical displacement. A complete exact match exits 0. Missing keys, unsupported conversions, nonfinite values and mismatches exit nonzero. A match establishes consistency with the cast. More than one process can generate the same stored coordinates.
+
+Run `python examples/benchmark_precise.py BASE CANDIDATE --chunk-elements 65536` in a fresh Unix process to measure comparison time and process-lifetime peak RSS, including imports, on your machine. The JSON records platform, versions, settings, byte sizes, exact coverage and weight digests. Repeat for different sizes and chunk counts. The estimated temporary block storage excludes interpreter startup, imported libraries, allocation overhead and OS page caching. Report observed process cost alongside workload details.
+
+For extracted CKA inputs the calibration digest now includes ordered attended token IDs, maximum length and texts. Pooling requires a binary mask with at least one attended token per row. Rebuild old activation sets before comparing to newly extracted sets. Manually constructed legacy sets rely on the caller's declaration of alignment.
+
+Use `mergelens verify-bundle MANIFEST.json --expected-sha256 DIGEST` with the independently recorded SHA-256 digest of a research-bundle.v1 document. The verifier checks required artifacts, source-log and result identities, baseline/candidate roles, specification and reported compatibility. Exit 0 indicates verified artifact integrity. Authenticating the original expected digest and establishing the provenance claim remain the researcher's responsibility. An expected digest computed after receiving a suspect bundle only checks its current self-consistency.
+
+Precise, recipe, series, adapter and conversion reports require new JSON and HTML paths. Choose a new output filename for each run. The writers refuse pre-existing files, including hard links or symbolic links to input artifacts.

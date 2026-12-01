@@ -8,6 +8,7 @@ import torch
 from safetensors.torch import load_file, save_file
 
 import mergelens.compare.analyzer as analyzer
+from mergelens import __version__
 from mergelens.activations.cka import compare_activations_cka
 from mergelens.activations.extractor import ActivationSet
 from mergelens.compare.analyzer import compare_models
@@ -27,7 +28,7 @@ def _models(tmp_path: Path, seeds: list[int]) -> list[str]:
 
 def test_two_model_implicit_reference_has_attributable_rows(tmp_models):
     result = compare_models(list(tmp_models), show_progress=False, metrics=["cosine_similarity"])
-    assert result.metadata["mergelens_version"] == "2.0.3"
+    assert result.metadata["mergelens_version"] == __version__
     assert result.reference_model.role == ModelRole.IMPLICIT_REFERENCE
     assert result.explicit_base is None
     assert len(result.coverage) == 1

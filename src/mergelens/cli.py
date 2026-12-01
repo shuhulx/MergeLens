@@ -31,11 +31,32 @@ def compare(
     ),
     report: Path | None = typer.Option(None, "--report", "-r", help="Save an HTML report."),
     output_json: Path | None = typer.Option(None, "--json", "-j", help="Save JSON results."),
+    precise: bool = typer.Option(
+        False, "--precise", help="Stream precise local coordinate differences."
+    ),
+    chunk_elements: int = typer.Option(65536, min=1, help="Block size for --precise."),
+    top: int = typer.Option(20, min=1, help="Number of largest precise differences to display."),
     no_strategy: bool = typer.Option(
         False, "--no-strategy", help="Skip the rule-based starting configuration."
     ),
 ) -> None:
     """Compare checkpoints and expose coverage, raw signals, and unavailable metrics."""
+
+    if precise:
+        from mergelens.precise import compare_checkpoints
+        from mergelens.precise.report import summary, write_report
+
+        if len(models) != 2 or base_model or metric or device != "cpu":
+            raise typer.BadParameter(
+                "--precise needs exactly two local CPU checkpoints and no --base or --metric"
+            )
+        try:
+            evidence = compare_checkpoints(*models, chunk_elements=chunk_elements)
+            write_report(evidence, output_json, report, top)
+        except (OSError, ValueError) as exc:
+            raise typer.BadParameter(str(exc)) from exc
+        typer.echo(summary(evidence, top))
+        return
 
     from mergelens.compare.analyzer import compare_models
 
@@ -291,6 +312,134 @@ def main(
     ),
 ) -> None:
     """MergeLens — experimental static checkpoint inspection."""
+
+
+@app.command("verify-recipe")
+def verify_recipe_command(
+    recipe: Path,
+    candidate: Path,
+    chunk_elements: int = typer.Option(65536, min=1),
+    output_json: Path | None = typer.Option(None, "--json", "-j"),
+    report: Path | None = typer.Option(None, "--report", "-r"),
+    top: int = typer.Option(20, min=1),
+) -> None:
+    """Measure residuals against an explicit linear or plain LoRA recipe."""
+    from mergelens.precise.recipe import verify_recipe
+    from mergelens.precise.report import summary, write_report
+
+    try:
+        evidence = verify_recipe(recipe, candidate, chunk_elements=chunk_elements)
+        write_report(evidence, output_json, report, top)
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(summary(evidence, top))
+    if evidence["status"] != "consistent":
+        raise typer.Exit(1)
+
+
+@app.command("series")
+def series_command(
+    checkpoints: list[Path] = typer.Argument(
+        ..., help="Ordered local safetensors checkpoints, first to last."
+    ),
+    label: list[str] | None = typer.Option(
+        None, "--label", help="One label per snapshot in the same order."
+    ),
+    chunk_elements: int = typer.Option(65536, min=1),
+    spectral_elements: int = typer.Option(
+        16384, min=0, help="Dense SVD input cap per matrix. Zero disables spectra."
+    ),
+    spectral_key: list[str] | None = typer.Option(
+        None, "--spectral-key", help="Restrict spectra to these exact names."
+    ),
+    output_json: Path | None = typer.Option(None, "--json", "-j"),
+    report: Path | None = typer.Option(None, "--report", "-r"),
+) -> None:
+    """Measure adjacent and first-to-current checkpoint differences."""
+    from mergelens.series import analyze_series
+    from mergelens.series.report import summary, write_report
+
+    try:
+        result = analyze_series(
+            checkpoints,
+            labels=label or None,
+            chunk_elements=chunk_elements,
+            spectral_elements=spectral_elements,
+            spectral_keys=spectral_key,
+        )
+        write_report(result, output_json, report)
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(summary(result))
+
+
+@app.command("inspect-adapter")
+def inspect_adapter_command(
+    base: Path,
+    adapter: Path,
+    module_contract: str = typer.Option(
+        ..., help="Declare untied_torch_linear for supported base modules."
+    ),
+    chunk_elements: int = typer.Option(65536, min=1),
+    factor_elements: int = typer.Option(2_000_000, min=1),
+    output_json: Path | None = typer.Option(None, "--json", "-j"),
+    report: Path | None = typer.Option(None, "--report", "-r"),
+) -> None:
+    """Inspect pre-rounding plain LoRA update energy with low-rank QR."""
+    from mergelens.series.adapter import inspect_adapter
+    from mergelens.series.report import summary, write_report
+
+    try:
+        result = inspect_adapter(
+            base,
+            adapter,
+            module_contract=module_contract,
+            chunk_elements=chunk_elements,
+            factor_elements=factor_elements,
+        )
+        write_report(result, output_json, report)
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(summary(result))
+    if result["status"] != "complete":
+        raise typer.Exit(1)
+
+
+@app.command("verify-conversion")
+def verify_conversion_command(
+    source: Path,
+    candidate: Path,
+    chunk_elements: int = typer.Option(65536, min=1),
+    output_json: Path | None = typer.Option(None, "--json"),
+    report: Path | None = typer.Option(None, "--report"),
+) -> None:
+    """Test supported dense float casts against observed target coordinates."""
+    from mergelens.precise.conversion import verify_conversion
+    from mergelens.precise.report import summary, write_report
+
+    try:
+        result = verify_conversion(source, candidate, chunk_elements=chunk_elements)
+        write_report(result, output_json, report)
+    except (ValueError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    typer.echo(summary(result))
+    if result["status"] != "match":
+        raise typer.Exit(1)
+
+
+@app.command("verify-bundle")
+def verify_bundle_command(
+    manifest: Path, expected_sha256: str = typer.Option(..., "--expected-sha256")
+) -> None:
+    """Verify a portable study bundle against a separately recorded manifest digest."""
+    import json
+
+    from mergelens.bundle import verify_bundle
+
+    result = verify_bundle(manifest, expected_sha256)
+    typer.echo(json.dumps(result, indent=2, allow_nan=False))
+    if result["status"] != "verified":
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":

@@ -1,30 +1,10 @@
 # Contributing to MergeLens
 
-Thanks for your interest in contributing!
+Use Python 3.11 or 3.12. From the repository root, install the development and optional runtime dependencies in an isolated environment.
 
-## Development Setup
-
-```bash
-git clone https://github.com/shuhulx/mergelens.git
-cd mergelens
-python -m pip install -e ".[dev,all]"
-pre-commit install
+```sh
+python -m pip install -e '.[dev,all]'
+make ci
 ```
 
-## Running Tests
-
-```bash
-make test        # run tests
-make lint        # run linters
-make format      # auto-format
-make ci          # static checks, tests, and package build
-```
-
-## Pull Requests
-
-1. Fork the repo and create a branch
-2. Make your changes
-3. Run `make ci` to verify
-4. Submit a PR
-
-Please open an issue first for major changes.
+`make ci` runs Ruff, mypy, pytest and the distribution build. PEFT and MergeKit oracle tests require their optional libraries. Before proposing a new metric or changing its meaning, include its mathematical definition, a known-answer example, supported input types and behavior for empty, nonfinite or incompatible inputs. For bug reports, include the package version and a minimal non-sensitive example. See [security reporting](SECURITY.md) for vulnerabilities.

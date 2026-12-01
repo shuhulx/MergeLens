@@ -20,6 +20,7 @@ from mergelens.utils.tensor_ops import (
     effective_rank,
     flatten_to_2d,
     grassmann_distance,
+    metric_float,
 )
 
 METRIC_REGISTRY: dict[str, Callable[..., float]] = {}
@@ -81,6 +82,8 @@ def _require_same_shape(a: torch.Tensor, b: torch.Tensor) -> None:
 
 def _require_finite(*tensors: torch.Tensor) -> None:
     for index, tensor in enumerate(tensors):
+        if not tensor.numel():
+            raise DegenerateMetricInputError("Empty tensors have no measured coordinates.")
         if not bool(torch.isfinite(tensor).all()):
             raise NonFiniteTensorError(
                 f"Tensor input {index} contains NaN or infinite values; the metric is unavailable."
@@ -91,7 +94,7 @@ def _scaled_float(tensor: torch.Tensor) -> tuple[torch.Tensor, float]:
     """Return a finite float tensor scaled by its maximum absolute value."""
 
     _require_finite(tensor)
-    values = tensor.reshape(-1).float()
+    values = metric_float(tensor).reshape(-1)
     maximum = float(values.abs().max()) if values.numel() else 0.0
     if maximum == 0.0:
         return values, 0.0
@@ -116,7 +119,8 @@ def cosine_similarity(a: torch.Tensor, b: torch.Tensor) -> float:
         return 0.0
     norm_a = torch.linalg.vector_norm(a_flat)
     norm_b = torch.linalg.vector_norm(b_flat)
-    result = float(torch.dot(a_flat / norm_a, b_flat / norm_b))
+    dtype = torch.promote_types(a_flat.dtype, b_flat.dtype)
+    result = float(torch.dot((a_flat / norm_a).to(dtype), (b_flat / norm_b).to(dtype)))
     if not math.isfinite(result):
         raise NonFiniteTensorError("Cosine computation produced a non-finite value.")
     return max(-1.0, min(1.0, result))
@@ -128,8 +132,8 @@ def l2_distance(a: torch.Tensor, b: torch.Tensor) -> float:
 
     _require_same_shape(a, b)
     _require_finite(a, b)
-    a_flat = a.reshape(-1).float()
-    b_flat = b.reshape(-1).float()
+    a_flat = metric_float(a).reshape(-1)
+    b_flat = metric_float(b).reshape(-1)
     scale = max(float(a_flat.abs().max()), float(b_flat.abs().max()))
     if scale == 0.0:
         return 0.0
@@ -159,8 +163,8 @@ def weight_distribution_divergence(a: torch.Tensor, b: torch.Tensor) -> float:
             f"Tensor has {a.numel():,} elements, above the "
             f"{MAX_ELEMENTS_FOR_WEIGHT_DIVERGENCE:,}-element divergence limit."
         )
-    a_flat = a.reshape(-1).float()
-    b_flat = b.reshape(-1).float()
+    a_flat = metric_float(a).reshape(-1)
+    b_flat = metric_float(b).reshape(-1)
     scale = max(float(a_flat.abs().max()), float(b_flat.abs().max()))
     if scale == 0.0:
         return 0.0
@@ -241,7 +245,7 @@ def sign_disagreement_rate(task_vectors: list[torch.Tensor]) -> float:
     shapes = {tuple(vector.shape) for vector in task_vectors}
     if len(shapes) != 1:
         raise ValueError(f"Task-vector shape mismatch: {sorted(shapes)}")
-    signs = [torch.sign(vector.reshape(-1).float()) for vector in task_vectors]
+    signs = [torch.sign(vector.reshape(-1)) for vector in task_vectors]
     disagreements: list[float] = []
     for index, first in enumerate(signs):
         for second in signs[index + 1 :]:
@@ -275,7 +279,8 @@ def tsv_interference_score(task_vectors: list[torch.Tensor], k: int = 64) -> flo
     interferences: list[float] = []
     for index, first in enumerate(right_subspaces):
         for second in right_subspaces[index + 1 :]:
-            overlap = first @ second.T
+            dtype = torch.promote_types(first.dtype, second.dtype)
+            overlap = first.to(dtype) @ second.to(dtype).T
             interferences.append(
                 float(torch.linalg.matrix_norm(overlap, ord="fro")) / math.sqrt(retained_rank)
             )
@@ -321,13 +326,24 @@ def cka_similarity(activations_a: torch.Tensor, activations_b: torch.Tensor) -> 
         raise DegenerateMetricInputError(
             "CKA is undefined when either activation matrix has no variation."
         )
-    x = activations_a.float() / x_scale
-    y = activations_b.float() / y_scale
+    dtype = torch.promote_types(
+        metric_float(activations_a).dtype, metric_float(activations_b).dtype
+    )
+    x = activations_a.to(dtype) / x_scale
+    y = activations_b.to(dtype) / y_scale
+    x = x - x[0]
+    y = y - y[0]
     x = x - x.mean(dim=0, keepdim=True)
     y = y - y.mean(dim=0, keepdim=True)
-    numerator = float(torch.linalg.matrix_norm(x.T @ y, ord="fro") ** 2)
-    x_norm = float(torch.linalg.matrix_norm(x.T @ x, ord="fro"))
-    y_norm = float(torch.linalg.matrix_norm(y.T @ y, ord="fro"))
+    if x.shape[0] <= min(x.shape[1], y.shape[1]):
+        gram_x, gram_y = x @ x.T, y @ y.T
+        numerator = float((gram_x * gram_y).sum())
+        x_norm = float(gram_x.norm())
+        y_norm = float(gram_y.norm())
+    else:
+        numerator = float(torch.linalg.matrix_norm(x.T @ y, ord="fro") ** 2)
+        x_norm = float(torch.linalg.matrix_norm(x.T @ x, ord="fro"))
+        y_norm = float(torch.linalg.matrix_norm(y.T @ y, ord="fro"))
     denominator = x_norm * y_norm
     if denominator == 0.0:
         raise DegenerateMetricInputError(

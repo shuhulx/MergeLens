@@ -29,3 +29,7 @@ Activation CKA must be passed as `CKAComparison` objects returned by
 score dictionaries are no longer supported.
 
 Unknown MergeKit methods now return a validation error instead of falling back to linear merging.
+
+## From 2.0.3 to 3.0.0
+
+Create a Python 3.11 or 3.12 environment and reinstall your existing extras. Version 3 requires filelock 4.2.1 or later. Existing comparison commands remain available. New precise, conversion, recipe, series and adapter workflows emit separate versioned documents. Regenerate activation artifacts whose calibration digest was computed before attended token IDs were included.

@@ -146,7 +146,7 @@ def compare_models(
                 coverage.scoring_supported = False
                 condition = (
                     "Aggregate scoring is suppressed because at least one exact-shape tensor "
-                    "contains NaN or infinite values."
+                    "is empty or contains NaN or infinite values."
                 )
                 if condition not in coverage.unsupported_conditions:
                     coverage.unsupported_conditions.append(condition)
@@ -323,6 +323,11 @@ def _compute_pair_metrics(
         if metric in requested_metrics:
             _set_observation(row, metric, MetricStatus.STRUCTURALLY_UNAVAILABLE, reason)
 
+    if reference_tensor.numel() == 0:
+        for metric in requested_metrics:
+            _set_observation(row, metric, MetricStatus.STRUCTURALLY_UNAVAILABLE, "Empty tensor.")
+        return False
+
     finite_weight_inputs = bool(
         torch.isfinite(reference_tensor).all() and torch.isfinite(candidate_tensor).all()
     )
@@ -451,6 +456,13 @@ def _compute_cross_candidate_metrics(
             shape=tuple(base_tensor.shape),
             parameter_count=base_tensor.numel(),
         )
+        if base_tensor.numel() == 0:
+            for metric in selected:
+                _set_observation(
+                    row, metric, MetricStatus.STRUCTURALLY_UNAVAILABLE, "Empty tensor."
+                )
+            result.append(row)
+            continue
         if not all(bool(torch.isfinite(tensor).all()) for tensor in tensors):
             reason = (
                 "A base or candidate tensor required for the cross-candidate signal contains "

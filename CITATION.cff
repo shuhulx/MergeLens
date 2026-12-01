@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite this software and identify the version used."
+title: MergeLens
+authors:
+  - family-names: Razdan
+    given-names: Shuhul
+license: Apache-2.0
+repository-code: "https://github.com/shuhulx/MergeLens"
+version: "3.0.0"

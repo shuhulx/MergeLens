@@ -1,5 +1,7 @@
 """Tests for MCP schemas and server."""
 
+import asyncio
+
 import pytest
 from pydantic import ValidationError
 
@@ -121,10 +123,16 @@ class TestMCPServer:
         from mergelens.mcp.server import create_server
 
         server = create_server()
-        # FastMCP stores tools internally — verify via _tool_manager or similar
-        # The exact attribute varies by mcp version, so just verify the server
-        # was created successfully and has the expected type
-        assert server.name == "mergelens"
+        names = {tool.name for tool in asyncio.run(server.list_tools())}
+        assert names == {
+            "compare_models",
+            "diagnose_merge",
+            "get_conflict_zones",
+            "suggest_strategy",
+            "generate_report",
+            "explain_layer",
+            "get_compatibility_score",
+        }
 
 
 def test_create_server_without_mcp_package(monkeypatch):

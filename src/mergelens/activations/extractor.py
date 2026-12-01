@@ -72,7 +72,11 @@ class ActivationExtractor:
                         f"Attention-mask shape {tuple(mask.shape)} does not align with "
                         f"activation shape {tuple(output.shape)}."
                     )
-                denominator = mask.sum(dim=1, keepdim=True).clamp_min(1.0)
+                if not torch.all((mask == 0) | (mask == 1)) or (mask.sum(dim=1) == 0).any():
+                    raise ValueError(
+                        "Pooling requires a binary mask with an attended token in each row"
+                    )
+                denominator = mask.sum(dim=1, keepdim=True)
                 pooled = (output * mask.unsqueeze(-1)).sum(dim=1) / denominator
                 self._activations[name].append(pooled.detach().cpu())
             elif output.ndim == 2:  # (batch, hidden)
@@ -133,6 +137,7 @@ def extract_activations(
     model = model.to(device).eval()
     extractor = ActivationExtractor(model, layer_names=layer_names)
 
+    tokens: list[list[int]] = []
     with torch.no_grad(), extractor:
         for i in range(0, len(calibration_texts), batch_size):
             batch_texts = calibration_texts[i : i + batch_size]
@@ -143,11 +148,15 @@ def extract_activations(
                 truncation=True,
                 max_length=max_length,
             ).to(device)
-            extractor.set_attention_mask(inputs.get("attention_mask"))
+            ids, mask = inputs["input_ids"], inputs["attention_mask"]
+            if ids.ndim != 2 or ids.shape != mask.shape or ids.shape[0] != len(batch_texts):
+                raise ValueError("Tokenizer output must preserve one aligned row per input")
+            tokens.extend(row[keep.bool()].tolist() for row, keep in zip(ids, mask))
+            extractor.set_attention_mask(mask)
             model(**inputs)
 
     encoded_identity = json.dumps(
-        {"texts": calibration_texts, "max_length": max_length},
+        {"texts": calibration_texts, "max_length": max_length, "attended_token_ids": tokens},
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode()

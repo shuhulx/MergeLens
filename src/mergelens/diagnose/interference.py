@@ -9,7 +9,7 @@ import torch
 from mergelens.compare.loader import ModelHandle, find_common_tensors
 from mergelens.compare.metrics import cosine_similarity
 from mergelens.models import InterferenceScore
-from mergelens.utils.tensor_ops import compute_task_vector
+from mergelens.utils.tensor_ops import compute_task_vector, metric_float
 
 
 def compute_interference(
@@ -34,7 +34,8 @@ def compute_interference(
     for name in common_names:
         source_tensors = [handle.get_tensor(name) for handle in source_handles]
         weighted_average = sum(
-            tensor.float() * weight for tensor, weight in zip(source_tensors, normalized_weights)
+            metric_float(tensor) * weight
+            for tensor, weight in zip(source_tensors, normalized_weights)
         )
         similarity_profile = {
             handle.path_or_repo: round(cosine_similarity(tensor, weighted_average), 4)

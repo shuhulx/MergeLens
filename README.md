@@ -1,154 +1,51 @@
 # MergeLens
 
+MergeLens measures how model checkpoints differ, checks whether a candidate matches a supplied linear merge or LoRA update, and tracks parameter changes across training snapshots.
+
 [![CI](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml/badge.svg)](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-176%20passed-brightgreen.svg)](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/mergelens?cacheSeconds=300)](https://pypi.org/project/mergelens/)
-[![GitHub](https://img.shields.io/github/v/tag/shuhulx/MergeLens?label=github&cacheSeconds=300)](https://github.com/shuhulx/MergeLens/tags)
-[![Downloads](https://static.pepy.tech/badge/mergelens)](https://pepy.tech/project/mergelens)
-[![Python](https://img.shields.io/pypi/pyversions/mergelens)](https://pypi.org/project/mergelens/)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](https://github.com/shuhulx/mergelens/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/mergelens)](https://pypi.org/project/mergelens/)
 
-MergeLens helps you inspect compatible LLM checkpoints before merging them. It checks tensor coverage and calculates weight, spectral, task-vector, and optional activation-similarity metrics. It can also draft a MergeKit configuration.
+## Quick start
 
-The metrics can point you toward tensors worth investigating, but they do not predict whether a merged model will perform well. The aggregate score uses hand-set rules that have not been validated against real merge outcomes. Always evaluate the merged model itself.
+Install with `python -m pip install mergelens` in Python 3.11 or 3.12. Run this example in an empty working directory. It takes two tiny local files and needs no model download.
 
-To try it without downloading a model, run the synthetic example:
+```sh
+python - <<'PY'
+import numpy as np
+from safetensors.numpy import save_file
 
-```bash
-pip install -e .
-pip install -e '.[report]'
-python examples/synthetic_demo.py --output-dir demo-output
+save_file({"proj.weight": np.array([1.0, 0.0])}, "base.safetensors")
+save_file({"proj.weight": np.array([1.0, 1e-10])}, "candidate.safetensors")
+PY
+mergelens compare base.safetensors candidate.safetensors --precise --json diff.json --report diff.html
 ```
 
-The example checks that the software works. It is not evidence that the scores predict merge quality.
+Open `diff.html` and inspect the tensor row. One of two coordinates changed. The L2 displacement is 1e−10. The displayed cosine rounds to 1, while the separately measured cosine deficit is 5e−21. The JSON retains the input identities, full tensor coverage and unavailable measurements. [Precision policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md)
 
-## Install
+## Research workflows
 
-```bash
-pip install mergelens
-pip install 'mergelens[report]'  # offline HTML reports
-pip install 'mergelens[mcp]'     # MCP server
-```
+| Question | Command | Evidence |
+|---|---|---|
+| Which coordinates changed? | `mergelens compare BASE CANDIDATE --precise` | Exact change counts, absolute and relative displacement, angular differences, shape and dtype coverage |
+| Does a specified transformation reproduce these weights? | `mergelens verify-recipe RECIPE.json CANDIDATE` | Per-tensor residuals for a supplied linear recipe or supported plain PEFT LoRA update |
+| Where does an adapter put its update energy? | `mergelens inspect-adapter BASE ADAPTER --module-contract untied_torch_linear` | Effective update norm, numerical rank, singular-value energy and contributions by target module |
+| How did a training run change? | `mergelens series FIRST MIDDLE LAST` | Adjacent and first-to-current displacements, pooled by transformer block, with optional bounded update spectra |
+| Is a candidate consistent with expected float rounding? | `mergelens verify-conversion SOURCE CANDIDATE` | FP64→FP32 and FP32→FP16/BF16 residuals, including signed-zero bit mismatches |
 
-## Compare checkpoints
+These commands read local safetensors on CPU and write standalone HTML and JSON. The exact and recipe workflows stream bounded coordinate blocks. Dense SVDs and low-rank factor calculations have separate size limits. Peak process memory also includes the Python runtime, libraries and I/O. [Ordered snapshots and adapter spectra](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md) · [Conversions, bundles and benchmarking](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/reproducibility.md)
 
-```bash
-mergelens compare model_a/ model_b/
-mergelens compare finetune_a/ finetune_b/ --base shared_base/
-mergelens compare model_a/ model_b/ --metric cosine_similarity --metric l2_distance --json result.json
-mergelens compare model_a/ model_b/ --report report.html
-```
+## What the checks establish
 
-Each result includes:
+- **A real MergeKit invocation.** MergeKit 0.1.5 combined two small, locally generated Llama checkpoints using weights 1 and 3 with normalization enabled. The declared 0.25/0.75 recipe reproduced all 3,376 coordinates across 12 tensors at zero tolerance. Reversing the coefficients produced 3,243 violations. The dyadic input values make exact arithmetic possible in this fixture. [Reproduction instructions](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
+- **Plain LoRA.** A 3 × 4 linear-weight fixture generated and merged with PEFT gave a pre-rounding update norm of 5.1028485 and numerical rank 2. The compact calculation works on the adapter factors. Optimized libraries can round the final stored weights differently. [Supported adapter contract](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md)
+- **Pythia training snapshots.** Between steps 1000 and 3000 of Pythia-70M, 70,410,273 of 70,426,624 represented coordinates changed. Whole-checkpoint symmetric relative L2 was 0.844296. Direct NumPy calculations reproduced the per-block and whole-checkpoint values. These snapshots have a documented training history. Similarity measurements alone cannot establish descent, distinguish all shared-base models, or identify a distillation teacher. [Validation and limitations](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
 
-- the reference and candidate for every tensor comparison.
-- separate candidate-set metrics for sign/TSV and activation metrics for CKA.
-- tensor and parameter counts, missing names, shape or dtype mismatches, and comparable coverage.
-- architecture details and known structural conflicts.
-- a status and reason for metrics that were skipped, unavailable, failed, or limited by resources.
-- the raw components used by the aggregate heuristic.
-- a machine-readable `validation_status: heuristic_unvalidated`.
-- tensor regions that may deserve closer inspection.
-- a MergeKit starting configuration, marked as either illustrative or parser-validated.
+## Existing comparison tools
 
-When model structures are incompatible, MergeLens still reports coverage and raw measurements but does not calculate an aggregate score.
+`mergelens compare MODEL_A MODEL_B` offers weight, spectral and optional aligned-activation diagnostics. Add `--base SHARED_BASE` for task vectors. Its aggregate merge-compatibility heuristic has no established calibration against real merge outcomes. `mergelens diagnose merge.yaml` checks the supported MergeKit configuration subset. A generated configuration marked `schema_validated` passed the installed parser. [Interpretation limits](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LIMITATIONS.md)
 
-Python API:
+Install `mergelens[report]` for the legacy Plotly report or `mergelens[mcp]` for the MCP server. Run `mergelens --help` to list commands and `mergelens serve` to start the MCP server.
 
-```python
-from mergelens import compare_models
+## Project
 
-result = compare_models(["model_a/", "model_b/"])
-
-print(result.coverage[0].parameter_coverage_reference)
-print(result.mci.score)  # float or None when suppressed
-print(result.mci.risk_tier)
-print(result.mci.validation_status)  # heuristic_unvalidated
-
-for row in result.tensor_metrics:
-    print(row.reference_model, row.candidate_model, row.tensor_name, row.cosine_similarity)
-
-for row in result.candidate_set_metrics:
-    print(row.base_model, row.candidate_models, row.tensor_name, row.sign_disagreement_rate)
-
-for row in result.activation_metrics:
-    print(row.comparison_id, row.activation_layer, row.cka_similarity, row.warnings)
-
-for signal in result.metric_availability:
-    print(signal.metric, signal.status.value, signal.reason)
-```
-
-## Diagnostic signals
-
-MergeLens calculates nine underlying signals. The aggregate heuristic combines some of them and is not counted as a tenth signal.
-
-| Signal | Level | Direct object | Default | Composite |
-|---|---|---|---|---|
-| Cosine similarity | Weight | Exact-shape flattened tensor alignment | Yes | Yes |
-| Normalized L2 distance | Weight | Difference relative to average tensor norm | Yes | No; displayed raw |
-| Weight-distribution divergence | Weight, experimental | Directional softmax transform of flattened weights | No; explicit selection only | No |
-| Spectral overlap | Weight | Leading left-singular-subspace overlap for matrices | Yes, resource bounded | Yes |
-| Effective-rank ratio | Weight | Ratio of entropy-derived effective ranks | Yes, resource bounded | Yes |
-| Sign disagreement | Candidate set task vector | Pairwise sign mismatch; zero/nonzero counts as mismatch | Yes when a shared base and at least two candidates exist | No |
-| TSV interference | Candidate set task vector | Pairwise numerical-rank right-subspace overlap | Yes when a shared base and at least two candidates exist | No |
-| Task-vector energy | Pair tensor task vector | Fraction of spectral energy in retained leading values | Yes with an explicit base | No |
-| Linear CKA | Activation layer, optional | Exact activation-layer observations with calibration and feature-width provenance | Only when supplied | No |
-
-MergeLens only runs full SVDs on tensors within its size limits. It keeps numerical-rank directions and treats a subspace that fills the whole ambient space as uninformative. Tensors over the limit are reported as `resource_limit_skipped`; MergeLens does not substitute an approximation.
-
-## MergeKit configuration diagnosis
-
-```bash
-mergelens diagnose merge.yaml --json diagnosis.json
-```
-
-Diagnosis reads checkpoint references, an explicit task-vector base, and non-negative scalar weights from top-level full-model inputs. It does not model slices, gradients, tokenizer changes, chat templates, or every method-specific option. Unknown merge methods return an error instead of being treated as `linear`.
-
-Generated configurations follow the current MergeKit model and parameter layout. A configuration is marked `schema_validated` only when the installed MergeKit parser accepts it; otherwise it is marked `illustrative`.
-
-## Reports and MCP
-
-`mergelens[report]` produces one HTML file with Plotly JavaScript embedded. Charts group by explicit comparison ID and preserve missing metric values.
-
-The MCP server exposes seven tools: `compare_models`, `diagnose_merge`, `get_conflict_zones`, `suggest_strategy`, `generate_report`, `explain_layer`, and `get_compatibility_score`.
-
-```json
-{
-  "mcpServers": {
-    "mergelens": {
-      "command": "mergelens",
-      "args": ["serve"]
-    }
-  }
-}
-```
-
-## Memory and reproducibility
-
-Safetensors are memory-mapped and read lazily, so MergeLens does not keep every tensor in memory at once. Peak memory still depends on float32 conversions, task vectors, SVD workspaces, activations, result data, reports, and framework overhead.
-
-See [limitations](https://github.com/shuhulx/mergelens/blob/main/LIMITATIONS.md), [validation status](https://github.com/shuhulx/mergelens/blob/main/VALIDATION.md), [migration guidance](https://github.com/shuhulx/mergelens/blob/main/MIGRATION.md), and the [changelog](https://github.com/shuhulx/mergelens/blob/main/CHANGELOG.md) before interpreting results.
-
-## Development
-
-```bash
-python -m pip install -e '.[dev,all]'
-ruff check .
-ruff format --check .
-pytest -q
-mypy src/mergelens
-python -m build
-```
-
-Supported Python versions are 3.10, 3.11, and 3.12.
-
-## References
-
-- MergeKit documentation and schema: [arcee-ai/mergekit](https://github.com/arcee-ai/mergekit)
-- Kornblith et al., “Similarity of Neural Network Representations Revisited”: [arXiv:1905.00414](https://arxiv.org/abs/1905.00414)
-- Yadav et al., “TIES-Merging”: [arXiv:2306.01708](https://arxiv.org/abs/2306.01708)
-- Gargiulo et al., “Task Singular Vectors”: [arXiv:2412.00081](https://arxiv.org/abs/2412.00081)
-
-## License
-
-Apache-2.0. See the [license](https://github.com/shuhulx/mergelens/blob/main/LICENSE).
+Apache-2.0. For research use, cite the software version and retain the input weight identities alongside the results. [Citation](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CITATION.cff) · [License](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LICENSE) · [Migration](https://github.com/shuhulx/MergeLens/blob/v3.0.0/MIGRATION.md) · [Changelog](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CHANGELOG.md) · [Contributing](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CONTRIBUTING.md) · [Security reporting](https://github.com/shuhulx/MergeLens/blob/v3.0.0/SECURITY.md)

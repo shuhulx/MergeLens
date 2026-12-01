@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.0.0
+
+- Require Python 3.11+ and a patched filelock dependency.
+- Add floating conversion residuals, signed-zero checks, experiment bundle verification and a process-level benchmark.
+- Bind extracted activation identities to actual attended tokens.
+
+- Update the optional MCP dependency to 1.30 or newer within version 1 and check generated YAML against MergeKit 0.1.5 in release validation.
+- Added ordered checkpoint-series reports with adjacent and first-to-current differences, per-block displacement, tensor coverage and bounded update spectra.
+- Added compact QR-based spectra, rank, relative magnitude and module energy fractions for supported plain LoRA adapters.
+
+- Added bounded local safetensors comparison with change counts, symmetric relative L2, precision-preserving angular deficits and resharding-independent weight-content identities.
+- Added linear recipe and plain PEFT LoRA verification with per-tensor residuals, explicit coverage, JSON and offline HTML reports.
+
 ## 2.0.3
 
 - Restored the test-count and monthly-download badges.

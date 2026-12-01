@@ -134,11 +134,7 @@ def create_server():
         from mergelens.compare.analyzer import compare_models as _compare
         from mergelens.report.generator import generate_report as _report
 
-        # Security: prevent path traversal from MCP clients.
-        # Path.is_relative_to() was added in Python 3.9 but has a known
-        # edge-case crash on Python 3.10 when the compared paths have
-        # incompatible roots on some platforms.  Use relative_to() with a
-        # try/except — it works identically on all Python 3.x versions.
+        # Restrict MCP report destinations to the working directory.
         resolved = Path(output_path).resolve()
         cwd = Path.cwd().resolve()
         try:

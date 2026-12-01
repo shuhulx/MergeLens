@@ -6,7 +6,7 @@ from pathlib import Path
 
 import typer
 
-from mergelens.utils.artifacts import write_artifacts
+from mergelens.utils.artifacts import REPORT_STYLE, write_artifacts
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -46,7 +46,7 @@ def _emit(result, output, report):
 
         title = html.escape(result["schema_version"])
         table = cells(rows[0], "th") + "".join(cells(row, "td") for row in rows[1:])
-        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><title>{title}</title><main><h1>{title}</h1><table>{table}</table><details><summary>Evidence</summary><pre>{html.escape(data)}</pre></details></main></html>'
+        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{REPORT_STYLE}</style><main><h1>{title}</h1><div class="table-scroll"><table>{table}</table></div><details><summary>Evidence</summary><pre>{html.escape(data)}</pre></details></main></html>'
         outputs.append((report, page))
     if output:
         outputs.append((output, data))

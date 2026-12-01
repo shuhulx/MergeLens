@@ -27,3 +27,14 @@ def write_artifacts(outputs: list[tuple[Path, str]]) -> None:
     finally:
         for temp, _ in staged:
             temp.unlink(missing_ok=True)
+
+
+# Use a scrollable region for wide measurements and allow digest strings to wrap.
+REPORT_STYLE = """
+body { font: 16px/1.5 system-ui; max-width: 78rem; margin: 2rem auto; padding: 0 1rem;
+       color: #18232e; overflow-wrap: anywhere }
+.table-scroll { max-width: 100%; overflow-x: auto }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums }
+th, td { padding: .4rem .8rem; text-align: left; border-bottom: 1px solid #ccc }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+"""

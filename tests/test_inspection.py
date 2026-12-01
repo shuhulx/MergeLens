@@ -97,6 +97,15 @@ def test_projector_intersection_and_affine_order(tmp_path):
         "control": {"matrix": [[0.5, 0.5], [0.5, 0.5]], "offset": [0, 0]},
     }
     result = analyze_operators(_save(p, spec))
+    existing = tmp_path / "report.html"
+    existing.write_text("previous report")
+    fresh = tmp_path / "new.json"
+    run = CliRunner().invoke(
+        app, ["affine", str(p), "--json", str(fresh), "--report", str(existing)]
+    )
+    assert run.exit_code != 0
+    assert existing.read_text() == "previous report"
+    assert not fresh.exists()
     assert result["joint_projection"]["intersection_dimension"] == 0
     np.testing.assert_allclose(result["order_difference_l2"], [0.5, 0.5])
     assert result["linear_commutator_norm"] == pytest.approx(0.5)

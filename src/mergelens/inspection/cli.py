@@ -6,6 +6,8 @@ from pathlib import Path
 
 import typer
 
+from mergelens.utils.artifacts import REPORT_STYLE, write_artifacts
+
 from .operators import analyze_operators
 from .triage import evaluate_rankings
 
@@ -62,17 +64,15 @@ def _report(result, inputs, output, report):
         "<tr>" + "".join(f"<td>{cell(v)}</td>" for v in row) + "</tr>" for row in rows
     )
     body = (
-        f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>body{{font:16px/1.5 system-ui;max-width:78rem;margin:2rem auto;padding:0 1rem}}table{{border-collapse:collapse}}td,th{{padding:.4rem .8rem;text-align:left;border-bottom:1px solid #ccc}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}</style><main><h1>{title}</h1><p>{html.escape(note)}</p><table><thead><tr>'
+        f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{REPORT_STYLE}</style><main><h1>{title}</h1><p>{html.escape(note)}</p><div class="table-scroll"><table><thead><tr>'
         + "".join(f"<th>{h}</th>" for h in headers)
         + "</tr></thead><tbody>"
         + content
-        + "</tbody></table><details><summary>Full measurement record</summary><pre>"
+        + "</tbody></table></div><details><summary>Full measurement record</summary><pre>"
         + html.escape(payload)
         + "</pre></details></main></html>"
     )
-    for path, s in ((output, payload + "\n"), (report, body)):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(s, encoding="utf-8")
+    write_artifacts([(output, payload + "\n"), (report, body)])
 
 
 @app.command("rank")

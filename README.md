@@ -1,14 +1,23 @@
 # MergeLens
 
-MergeLens measures how model checkpoints differ, checks whether a candidate matches a supplied linear merge or LoRA update, and tracks parameter changes across training snapshots.
+[![CI](https://img.shields.io/github/actions/workflow/status/shuhulx/MergeLens/ci.yml?branch=main&style=flat&label=CI)](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/mergelens?style=flat)](https://pypi.org/project/mergelens/)
+[![Python](https://img.shields.io/pypi/pyversions/mergelens?style=flat)](https://pypi.org/project/mergelens/)
+[![License](https://img.shields.io/pypi/l/mergelens?style=flat)](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LICENSE)
+[![Stable status](https://img.shields.io/pypi/status/mergelens?style=flat)](https://pypi.org/project/mergelens/)
+[![PyPI downloads](https://static.pepy.tech/badge/mergelens)](https://pepy.tech/project/mergelens)
 
-[![CI](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml/badge.svg)](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/mergelens)](https://pypi.org/project/mergelens/)
-[![PyPI development status](https://img.shields.io/pypi/status/mergelens)](https://pypi.org/project/mergelens/)
+See exactly which weights changed between model checkpoints, verify a declared linear merge or supported LoRA update, and follow parameter changes across training snapshots. MergeLens runs on local safetensors and writes standalone HTML reports and JSON evidence.
+
+[Run the demo](#quick-start) · [See report screenshots](#report-previews) · [Read the methods](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md) · [Review validation](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
 
 ## Quick start
 
-Install with `python -m pip install mergelens` in Python 3.11 or 3.12. Run this example in an empty working directory. It takes two tiny local files and needs no model download.
+Install on Python 3.11 or 3.12 and run this demo in an empty directory. It generates two tiny checkpoints locally.
+
+```sh
+python -m pip install mergelens
+```
 
 ```sh
 python - <<'PY'
@@ -25,15 +34,30 @@ Open `diff.html` and inspect the tensor row. One of two coordinates changed. The
 
 ## Stable checkpoint workflows
 
-| Question | Command | Evidence |
+| Task | Command | Guide |
 |---|---|---|
-| Which coordinates changed? | `mergelens compare BASE CANDIDATE --precise` | Exact change counts, absolute and relative displacement, angular differences, shape and dtype coverage |
-| Does a specified transformation reproduce these weights? | `mergelens verify-recipe RECIPE.json CANDIDATE` | Per-tensor residuals for a supplied linear recipe or supported plain PEFT LoRA update |
-| Where does an adapter put its update energy? | `mergelens inspect-adapter BASE ADAPTER --module-contract untied_torch_linear` | Effective update norm, numerical rank, singular-value energy and contributions by target module |
-| How did a training run change? | `mergelens series FIRST MIDDLE LAST` | Adjacent and first-to-current displacements, pooled by transformer block, with optional bounded update spectra |
-| Is a candidate consistent with expected float rounding? | `mergelens verify-conversion SOURCE CANDIDATE` | FP64→FP32 and FP32→FP16/BF16 residuals, including signed-zero bit mismatches |
+| Count changed coordinates and measure displacement | `mergelens compare BASE CANDIDATE --precise` | [Precision and coverage](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md) |
+| Check a linear merge or supported plain LoRA update | `mergelens verify-recipe RECIPE.json CANDIDATE` | [Recipes and residuals](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md) |
+| Measure LoRA update energy and rank | `mergelens inspect-adapter BASE ADAPTER --module-contract untied_torch_linear` | [Adapter spectra](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md#inspect-plain-lora-factors) |
+| Track adjacent and cumulative changes | `mergelens series FIRST MIDDLE LAST` | [Checkpoint series](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md#follow-an-ordered-series) |
+| Check expected float rounding, including signed zero | `mergelens verify-conversion SOURCE CANDIDATE` | [Conversions and bundles](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/reproducibility.md) |
 
-These commands read local safetensors on CPU and write standalone HTML and JSON. The exact and recipe workflows stream bounded coordinate blocks. Dense SVDs and low-rank factor calculations have separate size limits. Peak process memory also includes the Python runtime, libraries and I/O. [Ordered snapshots and adapter spectra](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md) · [Conversions, bundles and benchmarking](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/reproducibility.md)
+The exact and recipe workflows stream bounded blocks on CPU. Dense SVDs and low-rank factor calculations have separate size limits. [Compatibility policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md)
+
+## Report previews
+
+The checkpoint series report follows a one-coordinate perturbation and its reversal. Each adjacent comparison detects one change, and the cumulative comparison returns to zero. [Reproduce this report](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md#follow-an-ordered-series)
+
+![Checkpoint series HTML report showing one changed coordinate on each adjacent comparison and zero changes from origin to restored](docs/images/checkpoint-series.png)
+
+<details>
+<summary>Experimental inspection budget report</summary>
+
+The report compares the share of measured effect recovered by each ranking at a fixed module budget. [Reproduce the inspection study](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/inspection.md)
+
+![Inspection budget HTML report listing recovered effect by ranking and module budget](docs/images/inspection-budget.png)
+
+</details>
 
 ## What the checks establish
 
@@ -64,5 +88,7 @@ The 3.x policy covers documented core commands, Python entry points and result f
 Install `mergelens[report]` for the legacy Plotly report or `mergelens[mcp]` for the MCP server. Run `mergelens --help` to list commands and `mergelens serve` to start the MCP server.
 
 ## Project
+
+[FineTuneCheck](https://github.com/shuhulx/FineTuneCheck) is the companion tool for investigating how fine-tuning changes model behavior.
 
 Apache-2.0. For research use, cite the software version and retain the input weight identities alongside the results. [Citation](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CITATION.cff) · [License](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LICENSE) · [Migration](https://github.com/shuhulx/MergeLens/blob/v3.0.0/MIGRATION.md) · [Changelog](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CHANGELOG.md) · [Contributing](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CONTRIBUTING.md) · [Security reporting](https://github.com/shuhulx/MergeLens/blob/v3.0.0/SECURITY.md)

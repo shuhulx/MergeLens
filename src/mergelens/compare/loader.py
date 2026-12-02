@@ -5,14 +5,15 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Generator, Iterable
+from collections.abc import Generator, Iterable, Iterator
+from contextlib import contextmanager
 from math import prod
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import torch
 from huggingface_hub import hf_hub_download
-from safetensors import safe_open
+from safetensors import SafetensorError, safe_open
 
 from mergelens.models import (
     ComparisonCoverage,
@@ -61,6 +62,16 @@ def classify_layer(name: str) -> LayerType:
     return LayerType.OTHER
 
 
+@contextmanager
+def open_weights(path: Path, device: str = "cpu") -> Iterator[Any]:
+    """Normalize safetensors parser failures at the checkpoint boundary."""
+    try:
+        with safe_open(str(path), framework="pt", device=device) as handle:
+            yield handle
+    except SafetensorError as exc:
+        raise ValueError(f"Invalid safetensors file {path}: {exc}") from exc
+
+
 class ModelHandle:
     """Handle for lazy access to a model's safetensors weights.
 
@@ -96,10 +107,12 @@ class ModelHandle:
                 raise ValueError(f"Multiple safetensors index files found in {local_dir}.")
             if index_files:
                 index = json.loads(index_files[0].read_text())
-                weight_map = index.get("weight_map")
-                if not isinstance(weight_map, dict):
+                weight_map = index.get("weight_map") if isinstance(index, dict) else None
+                if not isinstance(weight_map, dict) or not all(
+                    isinstance(name, str) for name in weight_map.values()
+                ):
                     raise ValueError(f"Invalid safetensors index: {index_files[0]}")
-                expected = sorted({str(value) for value in weight_map.values()})
+                expected = sorted(set(weight_map.values()))
                 if any(Path(name).is_absolute() or ".." in Path(name).parts for name in expected):
                     raise ValueError(
                         "Index shard names must be relative to the checkpoint directory."
@@ -135,7 +148,7 @@ class ModelHandle:
 
         # Map tensor names to files
         for fpath in self._files:
-            with safe_open(str(fpath), framework="pt", device=self.device) as f:
+            with open_weights(fpath, self.device) as f:
                 for name in f.keys():
                     if name in self._tensor_to_file:
                         raise ValueError(f"Duplicate tensor name across shards: {name}")
@@ -217,7 +230,7 @@ class ModelHandle:
         fpath = self._tensor_to_file.get(name)
         if fpath is None:
             raise KeyError(f"Tensor '{name}' not found in {self.path_or_repo}")
-        with safe_open(str(fpath), framework="pt", device=self.device) as f:
+        with open_weights(fpath, self.device) as f:
             return cast(torch.Tensor, f.get_tensor(name))
 
     def get_tensor_shape(self, name: str) -> tuple[int, ...]:

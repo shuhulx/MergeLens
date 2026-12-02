@@ -13,7 +13,10 @@ from mergelens.models import MergeConfig, MergeMethod
 def parse_mergekit_config(yaml_content: str) -> MergeConfig:
     """Parse a current MergeKit-style YAML mapping without method coercion."""
 
-    raw = yaml.safe_load(yaml_content)
+    try:
+        raw = yaml.safe_load(yaml_content)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid MergeKit YAML: {exc}") from exc
     if not isinstance(raw, dict):
         raise ValueError("Invalid MergeKit config: expected a YAML mapping.")
     method_value = raw.get("merge_method")
@@ -50,9 +53,7 @@ def parse_mergekit_config(yaml_content: str) -> MergeConfig:
         if any(set(model_parameters.get(model, {})) - {"weight"} for model in models):
             ignored.append("per-model parameters other than scalar weight")
     elif input_sections[0] == "slices":
-        for slice_definition in raw["slices"]:
-            if not isinstance(slice_definition, dict):
-                raise ValueError("Each slice must be a YAML mapping.")
+        for slice_definition in _slice_definitions(raw["slices"]):
             _collect_models(slice_definition.get("sources", []), models, model_parameters)
         honored.append("model references found in slices")
         ignored.extend(
@@ -143,8 +144,14 @@ def _collect_module_models(
         if module.get("models"):
             _collect_models(module["models"], models, model_parameters)
         if module.get("slices"):
-            for slice_definition in module["slices"]:
+            for slice_definition in _slice_definitions(module["slices"]):
                 _collect_models(slice_definition.get("sources", []), models, model_parameters)
+
+
+def _slice_definitions(slices: Any) -> list[dict[str, Any]]:
+    if not isinstance(slices, list) or any(not isinstance(item, dict) for item in slices):
+        raise ValueError("Slices must be a list of YAML mappings.")
+    return slices
 
 
 def _has_supported_scalar_weight(parameters: dict[str, Any]) -> bool:

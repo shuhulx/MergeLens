@@ -15,7 +15,7 @@ from mergelens.research.cli import app as research_app
 
 app = typer.Typer(
     name="mergelens",
-    help="Experimental static inspection for homologous LLM checkpoints.",
+    help="Compare model checkpoints and verify declared weight transformations.",
     no_args_is_help=True,
 )
 app.add_typer(research_app, name="research")
@@ -105,10 +105,11 @@ def compare(
     if report:
         try:
             from mergelens.report.generator import generate_report
+
+            generate_report(compare_result=result, output_path=str(report))
         except ImportError as exc:
             console.print("[yellow]HTML reports require: pip install mergelens[report][/yellow]")
             raise typer.Exit(1) from exc
-        generate_report(compare_result=result, output_path=str(report))
         console.print(f"\n[green]HTML report saved to {report}[/green]")
 
 
@@ -316,7 +317,7 @@ def main(
         help="Show version and exit.",
     ),
 ) -> None:
-    """MergeLens — experimental static checkpoint inspection."""
+    """Compare model checkpoints and verify declared weight transformations."""
 
 
 @app.command("verify-recipe")

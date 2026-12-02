@@ -9,9 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from safetensors import safe_open
 
-from mergelens.compare.loader import ModelHandle
+from mergelens.compare.loader import ModelHandle, open_weights
 
 DTYPES = {
     "F16": "<f2",
@@ -70,7 +69,7 @@ class Checkpoint:
             handle = ModelHandle(str(self.path))
             files = handle.shard_files
         elif self.path.is_file() and self.path.suffix == ".safetensors":
-            with safe_open(self.path, framework="pt", device="cpu"):
+            with open_weights(self.path):
                 pass  # Validate offsets, shapes, dtypes and lengths before seeking.
             files = (self.path,)
         else:

@@ -2,10 +2,13 @@
 
 ## 3.0.0
 
+- Promote the documented core workflows to Production/Stable with a 3.x compatibility policy. Research, inspection and research-bundle interfaces are experimental.
+- Handle malformed safetensors and MergeKit YAML as input errors. Report requests without the optional dependencies explain how to install the report extra.
+
 - Add experimental studies of source retrieval, aligned activation drift, SAE decoder geometry, inspection budgets and affine controls.
 - Report unavailable leading subspaces when a spectral cutoff splits a numerical tie, reject unsupported dense-checkpoint layouts and add optional expected/observed rounding profiles.
 
-- Require Python 3.11+ and a patched filelock dependency.
+- Require Python 3.11+, PyTorch 2.15.0+ and filelock 4.2.1+ and Pydantic 2.4+. Require Typer 0.16+ for current Click compatibility. The report extra requires Jinja 3.1.6+.
 - Add floating conversion residuals, signed-zero checks, experiment bundle verification and a process-level benchmark.
 - Bind extracted activation identities to actual attended tokens.
 

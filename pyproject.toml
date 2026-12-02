@@ -14,7 +14,7 @@ authors = [
 ]
 keywords = ["checkpoints", "safetensors", "model-merging", "LoRA", "MergeKit", "training-dynamics"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",
@@ -25,19 +25,19 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "torch>=2.0",
+    "torch>=2.15.0",
     "filelock>=4.2.1",
     "safetensors>=0.4",
     "huggingface-hub>=0.20",
-    "typer>=0.9",
+    "typer>=0.16,<1",
     "rich>=13.0",
     "pyyaml>=6.0",
-    "pydantic>=2.0",
+    "pydantic>=2.4.0,<3",
     "numpy>=1.24",
 ]
 
 [project.optional-dependencies]
-report = ["jinja2>=3.1", "plotly>=5.18"]
+report = ["jinja2>=3.1.6,<4", "plotly>=5.18"]
 mcp = ["mcp>=1.30,<2"]
 dev = ["pytest>=7.0", "pytest-cov", "ruff>=0.16.4,<0.17", "mypy>=1.19,<2", "types-PyYAML", "numpy<2.5", "build"]
 all = ["mergelens[report,mcp]"]
@@ -51,6 +51,7 @@ Repository = "https://github.com/shuhulx/mergelens"
 Issues = "https://github.com/shuhulx/MergeLens/issues"
 Documentation = "https://github.com/shuhulx/MergeLens/blob/v3.0.0/README.md"
 Changelog = "https://github.com/shuhulx/MergeLens/blob/v3.0.0/CHANGELOG.md"
+"Compatibility Policy" = "https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md"
 
 [tool.hatch.build]
 exclude = [

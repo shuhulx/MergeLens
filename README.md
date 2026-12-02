@@ -4,6 +4,7 @@ MergeLens measures how model checkpoints differ, checks whether a candidate matc
 
 [![CI](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml/badge.svg)](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/mergelens)](https://pypi.org/project/mergelens/)
+[![PyPI development status](https://img.shields.io/pypi/status/mergelens)](https://pypi.org/project/mergelens/)
 
 ## Quick start
 
@@ -22,7 +23,7 @@ mergelens compare base.safetensors candidate.safetensors --precise --json diff.j
 
 Open `diff.html` and inspect the tensor row. One of two coordinates changed. The L2 displacement is 1e−10. The displayed cosine rounds to 1, while the separately measured cosine deficit is 5e−21. The JSON retains the input identities, full tensor coverage and unavailable measurements. [Precision policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md)
 
-## Research workflows
+## Stable checkpoint workflows
 
 | Question | Command | Evidence |
 |---|---|---|
@@ -42,6 +43,8 @@ These commands read local safetensors on CPU and write standalone HTML and JSON.
 
 ## Experimental studies
 
+The study commands and bundle verifier are experimental in 3.x. Pin the release when saving or reproducing study results. [Compatibility policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md)
+
 | Question | Command | Interpretation |
 |---|---|---|
 | Can a structural rule retrieve a documented weight source from a declared pool? | `mergelens research relationships` | Compares selections and abstentions with known labels. Unknown histories stay unscored. |
@@ -55,6 +58,8 @@ On an exploratory roster of 11 cases, normalized L2 retrieved a documented sourc
 ## Existing comparison tools
 
 `mergelens compare MODEL_A MODEL_B` offers weight, spectral and optional aligned-activation diagnostics. Add `--base SHARED_BASE` for task vectors. Its aggregate merge-compatibility heuristic has no established calibration against real merge outcomes. `mergelens diagnose merge.yaml` checks the supported MergeKit configuration subset. A generated configuration marked `schema_validated` passed the installed parser. [Interpretation limits](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LIMITATIONS.md)
+
+The 3.x policy covers documented core commands, Python entry points and result fields. Release validation covers CPU workloads on Python 3.11 and 3.12 with PyTorch 2.15.0. [Compatibility policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md)
 
 Install `mergelens[report]` for the legacy Plotly report or `mergelens[mcp]` for the MCP server. Run `mergelens --help` to list commands and `mergelens serve` to start the MCP server.
 

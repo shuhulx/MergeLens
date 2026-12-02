@@ -6,7 +6,8 @@ from pathlib import Path
 
 import typer
 
-from mergelens.utils.artifacts import REPORT_STYLE, write_artifacts
+from mergelens.utils.artifacts import write_artifacts
+from mergelens.utils.report_html import bars, page
 
 from .operators import analyze_operators
 from .triage import evaluate_rankings
@@ -63,15 +64,32 @@ def _report(result, inputs, output, report):
     content = "".join(
         "<tr>" + "".join(f"<td>{cell(v)}</td>" for v in row) + "</tr>" for row in rows
     )
-    body = (
-        f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{REPORT_STYLE}</style><main><h1>{title}</h1><p>{html.escape(note)}</p><div class="table-scroll"><table><thead><tr>'
+    if "conditions" in result and rows:
+        condition, _, budget, _ = rows[0]
+        figure = bars(
+            f"Effect recovered · {condition} · budget {budget}",
+            (
+                (method, share)
+                for group, method, cost, share in rows
+                if group == condition and cost == budget
+            ),
+            upper=1,
+        )
+    else:
+        figure = bars(
+            "Difference between intervention orders (L2)", ((str(row[0]), row[3]) for row in rows)
+        )
+    content = (
+        figure
+        + '<h2>Measurements</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Measurement table"><table><thead><tr>'
         + "".join(f"<th>{h}</th>" for h in headers)
         + "</tr></thead><tbody>"
         + content
         + "</tbody></table></div><details><summary>Full measurement record</summary><pre>"
         + html.escape(payload)
-        + "</pre></details></main></html>"
+        + "</pre></details>"
     )
+    body = page(title, note, content)
     write_artifacts([(output, payload + "\n"), (report, body)])
 
 

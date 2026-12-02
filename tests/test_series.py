@@ -64,7 +64,10 @@ def test_ordered_edges_and_concatenated_norms(tmp_path):
     )
     assert ret.exit_code == 0, ret.output
     assert json.loads(out.read_text())["schema_version"] == "mergelens.series.v1"
-    assert "&lt;early&gt;" in html.read_text()
+    figure = html.read_text().split("<figure>", 1)[1].split("</figure>", 1)[0]
+    assert "initial → &lt;early&gt;" in figure and "<early>" not in figure
+    for edge in edges:
+        assert f"{edge['summary']['normalized_l2']:.5g}" in figure
 
 
 def test_partial_and_overflow_are_visible(tmp_path):

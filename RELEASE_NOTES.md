@@ -1,4 +1,8 @@
-# MergeLens 3.0.0
+# MergeLens 3.0.2
+
+The HTML reports now lead with checkpoint measurements and put detailed tensor records and provenance in expandable sections. The [Pythia-70M figure](docs/figures/README.md) shows whole-checkpoint and per-block distances across three training snapshots, with the data and plotting instructions. Measurement methods, supported interfaces and runtime dependencies are unchanged.
+
+## MergeLens 3.0.0
 
 MergeLens 3.0 adds precision-aware checkpoint comparison, verification of supplied linear merges and supported plain LoRA updates, adapter spectra, ordered checkpoint trajectories and floating-point conversion checks. The local workflows emit machine-readable evidence and standalone HTML reports.
 

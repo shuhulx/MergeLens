@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.2
+
+- Add offline figures to HTML reports for checkpoint comparisons, adapters, research studies and interventions. Preserve the underlying measurements and JSON formats.
+- Replace the README report screenshots with a figure of Pythia-70M checkpoint and block distances. Include the plotted measurements, pinned checkpoint files and figure script.
+
 ## 3.0.0.post1
 
 - Refresh the package description, report previews and examples for checkpoint comparison and merge verification.

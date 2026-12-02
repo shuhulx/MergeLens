@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from mergelens.utils.artifacts import write_artifacts
+from mergelens.utils.report_html import bars, page
 
 
 def _value(value: object) -> str:
@@ -82,20 +83,17 @@ def write_report(
         rows.append(f"<tr>{cells}</tr>")
     statuses = ", ".join(f"{v} {k}" for k, v in coverage["status_counts"].items())
     message = html.escape(result.get("message", ""))
-    page = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{heading}</title><style>
-body{{font:16px system-ui;max-width:84em;margin:3em auto;padding:0 1em;color:#18232e}}
-table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}
-th,td{{padding:.55em;text-align:right;border-bottom:1px solid #cbd5df}}
-th:first-child,td:first-child{{text-align:left}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
-section{{overflow:auto}} details{{margin:2em 0}} h1{{margin-bottom:.35em}}
-</style></head><body><main><h1>{heading}</h1><p><b>{html.escape(result["status"])}</b> ·
-{coverage["union_tensors"]} tensors in the union · {html.escape(statuses)}</p><p>{message}</p>
-<section><h2>Largest relative changes</h2><p>Showing {len(rows)} tensors ordered by symmetric relative L2.
-Measurements assume aligned coordinates.</p><table><thead><tr>{headers}</tr></thead>
-<tbody>{"".join(rows)}</tbody></table></section><details><summary>Sources, settings and full coverage</summary>
-<pre>{metadata}</pre></details></main></body></html>
-"""
-    outputs.append((report, page))
+    figure = bars(
+        "Symmetric relative L2 by tensor",
+        ((row["name"], row.get("normalized_l2")) for row in _top_rows(result, top)),
+    )
+    introduction = (
+        f"{result['status']} · {coverage['union_tensors']} tensors in the union · {statuses}"
+    )
+    body = f"""<p>{message}</p>{figure}
+<h2>Tensor measurements</h2><p>Showing {len(rows)} tensors ordered by symmetric relative L2.
+Measurements assume aligned coordinates.</p><div class="table-scroll" tabindex="0" role="region" aria-label="Measurement table"><table><thead><tr>{headers}</tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div><details><summary>Sources, settings and full coverage</summary>
+<pre>{metadata}</pre></details>"""
+    outputs.append((report, page(heading, introduction, body)))
     write_artifacts(outputs)

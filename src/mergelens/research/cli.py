@@ -6,7 +6,8 @@ from pathlib import Path
 
 import typer
 
-from mergelens.utils.artifacts import REPORT_STYLE, write_artifacts
+from mergelens.utils.artifacts import write_artifacts
+from mergelens.utils.report_html import bars, page
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -44,10 +45,31 @@ def _emit(result, output, report):
                 + "</tr>"
             )
 
-        title = html.escape(result["schema_version"])
+        if "retrievals" in result:
+            title = "Checkpoint source comparison"
+            overview = "Selection errors for the supplied candidates and labelled cases. These are descriptive rates."
+            figure = bars(
+                "Error fraction by split and rule",
+                ((f"{r[0]} · {r[1]}", r[4]) for r in rows[1:]),
+                upper=1,
+            )
+        elif "principal_angles_radians" in result:
+            title = "Representation similarity"
+            overview = "Linear CKA on aligned samples and on the shifted-row control."
+            figure = bars(
+                "Linear CKA",
+                [("Aligned samples", result["cka"]), ("Shifted rows", result["control"]["cka"])],
+                upper=1,
+            )
+        else:
+            title = "SAE decoder features"
+            overview = "Row norms for the selected features in one decoder dictionary."
+            figure = bars(
+                "Decoder row L2 norm", ((str(r["feature"]), r["l2"]) for r in result["rows"])
+            )
         table = cells(rows[0], "th") + "".join(cells(row, "td") for row in rows[1:])
-        page = f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><style>{REPORT_STYLE}</style><main><h1>{title}</h1><div class="table-scroll"><table>{table}</table></div><details><summary>Evidence</summary><pre>{html.escape(data)}</pre></details></main></html>'
-        outputs.append((report, page))
+        body = f'{figure}<h2>Measurements</h2><div class="table-scroll" tabindex="0" role="region" aria-label="Measurement table"><table>{table}</table></div><details><summary>Full measurement record</summary><pre>{html.escape(data)}</pre></details>'
+        outputs.append((report, page(title, overview, body)))
     if output:
         outputs.append((output, data))
     write_artifacts(outputs)

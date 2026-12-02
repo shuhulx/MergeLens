@@ -37,7 +37,6 @@ def generate_report(
     charts: dict[str, dict[str, Any]] = {}
     if compare_result is not None:
         charts = {
-            "heuristic": _build_heuristic_gauge(compare_result),
             "heatmap": _build_similarity_heatmap(compare_result),
             "spectral": _build_spectral_chart(compare_result),
             "tensor_metrics": _build_tensor_metrics_chart(compare_result),
@@ -55,58 +54,6 @@ def generate_report(
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(rendered, encoding="utf-8")
     return str(destination)
-
-
-def _build_heuristic_gauge(result: CompareResult) -> dict[str, Any]:
-    """Build a gauge without statistical-confidence terminology."""
-    assessment = result.mci
-    score = assessment.score
-    if score is None:
-        return {
-            "data": [],
-            "layout": {
-                "title": "Static-risk heuristic suppressed: insufficient structural evidence",
-                "height": 180,
-            },
-        }
-    band = ""
-    if assessment.heuristic_band_lower is not None and assessment.heuristic_band_upper is not None:
-        band = (
-            f"; sensitivity band {assessment.heuristic_band_lower:.0f}-"
-            f"{assessment.heuristic_band_upper:.0f}"
-        )
-    return {
-        "data": [
-            {
-                "type": "indicator",
-                "mode": "gauge+number",
-                "value": score,
-                "title": {"text": "Unvalidated static-risk heuristic"},
-                "gauge": {
-                    "axis": {"range": [0, 100]},
-                    "bar": {"color": _score_color(score)},
-                    "steps": [
-                        {"range": [0, 55], "color": "#ffebee"},
-                        {"range": [55, 75], "color": "#fff3e0"},
-                        {"range": [75, 100], "color": "#e8f5e9"},
-                    ],
-                },
-            }
-        ],
-        "layout": {
-            "height": 300,
-            "margin": {"t": 50, "b": 30, "l": 30, "r": 30},
-            "annotations": [
-                {
-                    "text": f"{assessment.risk_tier}{band}; {assessment.validation_status}",
-                    "x": 0.5,
-                    "y": 0,
-                    "showarrow": False,
-                    "font": {"size": 13},
-                }
-            ],
-        },
-    }
 
 
 def _rows_by_comparison(result: CompareResult) -> dict[str, list[TensorMetrics]]:
@@ -140,6 +87,11 @@ def _build_similarity_heatmap(result: CompareResult) -> dict[str, Any]:
         values = {row.tensor_name: row.cosine_similarity for row in rows}
         matrix.append([values.get(name) for name in tensor_names])
         pair_labels.append(_pair_label(rows, comparison_id))
+    if not any(value is not None for row in matrix for value in row):
+        return {"data": [], "layout": {}}
+    # Full tensor and checkpoint identities stay available on hover and in the table.
+    stride = max(1, (len(tensor_names) + 4) // 5)
+    ticks = list(range(0, len(tensor_names), stride))
     return {
         "data": [
             {
@@ -147,18 +99,33 @@ def _build_similarity_heatmap(result: CompareResult) -> dict[str, Any]:
                 "z": matrix,
                 "x": tensor_names,
                 "y": pair_labels,
-                "colorscale": "RdYlGn",
+                "colorscale": [[0, "#a64b23"], [0.5, "#f3f3eb"], [1, "#167565"]],
                 "zmin": -1,
                 "zmax": 1,
-                "colorbar": {"title": "Cosine"},
+                "colorbar": {
+                    "thickness": 9,
+                    "len": 1.0,
+                    "xpad": 4,
+                    "tickvals": [-1, 0, 1],
+                },
                 "hoverongaps": False,
             }
         ],
         "layout": {
-            "title": "Exact-shape tensor cosine similarity by checkpoint pair",
-            "height": max(260, 70 * len(pair_labels) + 130),
-            "margin": {"t": 50, "b": 130, "l": 180, "r": 30},
-            "xaxis": {"tickangle": -45, "tickfont": {"size": 8}},
+            "height": max(175, 30 * len(pair_labels) + 130),
+            "margin": {"t": 8, "b": 48, "l": 58, "r": 32},
+            "xaxis": {
+                "tickmode": "array",
+                "tickvals": [tensor_names[i] for i in ticks],
+                "ticktext": [str(i + 1) for i in ticks],
+                "title": {"text": "Tensor index"},
+            },
+            "yaxis": {
+                "tickmode": "array",
+                "tickvals": pair_labels,
+                "ticktext": list(grouped),
+                "automargin": True,
+            },
         },
     }
 
@@ -180,7 +147,7 @@ def _metric_traces(
                     "x": [row.tensor_position for row in rows],
                     "y": values,
                     "text": [row.tensor_name for row in rows],
-                    "name": f"{_pair_label(rows, comparison_id)} - {label}",
+                    "name": f"{comparison_id} · {label}",
                     "connectgaps": False,
                 }
             )
@@ -199,10 +166,9 @@ def _build_spectral_chart(result: CompareResult) -> dict[str, Any]:
             ),
         ),
         "layout": {
-            "title": "Bounded spectral diagnostics by ordered tensor position",
-            "xaxis": {"title": "Ordered tensor position"},
-            "yaxis": {"title": "Measured value", "range": [0, 1.05]},
-            "height": 420,
+            "xaxis": {"title": {"text": "Tensor position"}},
+            "yaxis": {"title": {"text": "Measured value"}, "range": [0, 1.05]},
+            "height": 285,
         },
     }
 
@@ -230,10 +196,9 @@ def _build_tensor_metrics_chart(result: CompareResult) -> dict[str, Any]:
     return {
         "data": traces,
         "layout": {
-            "title": "Tensor diagnostics by checkpoint pair",
-            "xaxis": {"title": "Ordered tensor position"},
-            "yaxis": {"title": "Measured value"},
-            "height": 420,
+            "xaxis": {"title": {"text": "Tensor position"}},
+            "yaxis": {"title": {"text": "Measured value"}},
+            "height": 285,
         },
     }
 
@@ -246,42 +211,38 @@ def _build_conflict_chart(result: CompareResult) -> dict[str, Any]:
     regions = result.tensor_conflict_regions
     if not regions:
         return {"data": [], "layout": {"title": "No heuristic inspection regions identified"}}
-    labels = [
-        f"{region.comparison_id}: {region.start_tensor_position}-{region.end_tensor_position}"
-        for region in regions
-    ]
+    labels = [f"R{i}" for i in range(1, len(regions) + 1)]
+    tick_stride = max(1, (len(regions) + 4) // 5)
     return {
         "data": [
             {
                 "type": "bar",
                 "x": labels,
                 "y": [region.avg_cosine_similarity for region in regions],
-                "text": ["<br>".join(region.tensor_names) for region in regions],
+                "textposition": "none",
+                "hovertemplate": "%{x}<br>Mean cosine: %{y:.4f}<extra></extra>",
                 "marker": {
                     "color": [_severity_color_hex(region.severity.value) for region in regions]
                 },
             }
         ],
         "layout": {
-            "title": "Heuristic tensor inspection priorities",
-            "yaxis": {"title": "Mean cosine similarity", "range": [-1, 1]},
-            "height": 340,
+            "xaxis": {
+                "title": {"text": "Inspection region"},
+                "type": "category",
+                "tickmode": "array",
+                "tickvals": labels[::tick_stride],
+            },
+            "yaxis": {"title": {"text": "Mean cosine"}, "range": [-1, 1]},
+            "height": 250,
         },
     }
 
 
-def _score_color(score: float) -> str:
-    if score >= 75:
-        return "#4caf50"
-    if score >= 55:
-        return "#ff9800"
-    return "#f44336"
-
-
 def _severity_color_hex(severity: str) -> str:
     return {
-        "low": "#4caf50",
-        "medium": "#ff9800",
-        "high": "#f44336",
-        "critical": "#b71c1c",
+        "low": "#6d8580",
+        "medium": "#b88641",
+        "high": "#a64b23",
+        "critical": "#872f28",
     }.get(severity, "#9e9e9e")

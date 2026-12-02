@@ -62,7 +62,17 @@ def test_representation_alignment_principal_angle_oracle_and_controls(tmp_path):
     equiv = compare_representations(identity, identity, rank=2)
     assert equiv["control"]["cka"] == pytest.approx(1) and equiv["principal_angles_radians"] is None
     constant = _artifact(tmp_path, "ones", np.ones((6, 3)))
-    assert compare_representations(constant, constant)["cka"] is None
+    missing = compare_representations(constant, constant)
+    assert missing["cka"] is None
+
+    from mergelens.research.cli import _emit
+
+    output, report = tmp_path / "result.json", tmp_path / "report.html"
+    _emit(missing, output, report)
+    assert json.loads(output.read_text()) == missing
+    figure = report.read_text().split("<figure>", 1)[1].split("</figure>", 1)[0]
+    assert figure.count("Unavailable") == 2
+    assert 'class="bar-track"' not in figure
 
 
 def test_sae_zero_row_and_scope(tmp_path):

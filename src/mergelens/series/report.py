@@ -9,6 +9,7 @@ from pathlib import Path
 
 from mergelens.precise.report import _value
 from mergelens.utils.artifacts import write_artifacts
+from mergelens.utils.report_html import bars, page
 
 
 def summary(evidence: dict) -> str:
@@ -37,7 +38,7 @@ def _table(headers: tuple[str, ...], rows: Iterable[tuple]) -> str:
         "<tr>" + "".join("<td>" + html.escape(_value(cell)) + "</td>" for cell in row) + "</tr>"
         for row in rows
     )
-    return f"<div class='scroll'><table><thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table></div>"
+    return f"<div class='scroll' tabindex='0' role='region' aria-label='Measurement table'><table><thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table></div>"
 
 
 def write_report(evidence: dict, output_json: Path | None, report: Path | None) -> None:
@@ -54,15 +55,25 @@ def write_report(evidence: dict, output_json: Path | None, report: Path | None) 
     sections = []
     if "comparisons" in evidence:
         title = "Checkpoint series"
+        overview = "Incremental changes compare adjacent snapshots. Cumulative changes compare each snapshot with the first."
+        points = evidence["checkpoints"]
         sections.append(
-            "<p>Snapshots follow the supplied order. Incremental differences use the previous snapshot. Cumulative differences use the first snapshot.</p>"
+            bars(
+                "Symmetric relative L2 between checkpoints",
+                (
+                    (
+                        f"{points[edge['from_index']]['label']} → {points[edge['to_index']]['label']}",
+                        edge["summary"]["normalized_l2"],
+                    )
+                    for edge in evidence["comparisons"]
+                ),
+            )
         )
         for edge in evidence["comparisons"]:
-            points = evidence["checkpoints"]
             heading = f"{points[edge['from_index']]['label']} → {points[edge['to_index']]['label']}"
             s = edge["summary"]
             sections.append(
-                f"<h2>{html.escape(heading)}</h2><p>{', '.join(edge['roles'])} · {edge['status']} · "
+                f"<h2>{html.escape(heading)}</h2><p>{html.escape(', '.join(edge['roles']))} · {html.escape(edge['status'])} · "
                 f"{_value(s['changed_count'])} changed / {s['compared_elements']} compared elements · symmetric relative L2 {_value(s['normalized_l2'])}.</p>"
             )
             sections.append(
@@ -117,6 +128,13 @@ def write_report(evidence: dict, output_json: Path | None, report: Path | None) 
             sections.append("</details>")
     else:
         title = "LoRA update spectrum"
+        overview = "Update size and numerical rank for the stored low-rank factors."
+        sections.append(
+            bars(
+                "Update Frobenius norm by target",
+                ((row["name"], row.get("frobenius_norm")) for row in evidence["modules"]),
+            )
+        )
         sections.append(
             f"<p>{html.escape(evidence['status'])} · {html.escape(evidence.get('reason', 'Float64 product of the stored factors before merge rounding.'))}</p>"
         )
@@ -153,7 +171,5 @@ def write_report(evidence: dict, output_json: Path | None, report: Path | None) 
         + html.escape(json.dumps(metadata, indent=2))
         + "</pre></details>"
     )
-    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{title}</title><style>body{{font:16px system-ui;max-width:80em;margin:2em auto;padding:0 1em;color:#192a37}}th,td{{padding:.5em;border-bottom:1px solid #ccd6da;text-align:left}}table{{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}}.scroll{{overflow:auto}}details{{margin:1em 0}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}</style></head><body><main><h1>{title}</h1>{"".join(sections)}</main></body></html>\n"""
-    outputs.append((report, page))
+    outputs.append((report, page(title, overview, "".join(sections))))
     write_artifacts(outputs)

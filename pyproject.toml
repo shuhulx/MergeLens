@@ -49,9 +49,9 @@ mergelens = "mergelens.cli:app"
 Homepage = "https://github.com/shuhulx/MergeLens"
 Repository = "https://github.com/shuhulx/MergeLens"
 Issues = "https://github.com/shuhulx/MergeLens/issues"
-Documentation = "https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/README.md"
-Changelog = "https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/CHANGELOG.md"
-"Compatibility Policy" = "https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/compatibility.md"
+Documentation = "https://github.com/shuhulx/MergeLens/blob/v3.0.2/README.md"
+Changelog = "https://github.com/shuhulx/MergeLens/blob/v3.0.2/CHANGELOG.md"
+"Compatibility Policy" = "https://github.com/shuhulx/MergeLens/blob/v3.0.2/docs/compatibility.md"
 
 [tool.hatch.build]
 exclude = [

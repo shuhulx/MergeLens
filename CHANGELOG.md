@@ -8,7 +8,7 @@
 - Add experimental studies of source retrieval, aligned activation drift, SAE decoder geometry, inspection budgets and affine controls.
 - Report unavailable leading subspaces when a spectral cutoff splits a numerical tie, reject unsupported dense-checkpoint layouts and add optional expected/observed rounding profiles.
 
-- Require Python 3.11+, PyTorch 2.15.0+ and filelock 4.2.1+ and Pydantic 2.4+. Require Typer 0.16+ for current Click compatibility. The report extra requires Jinja 3.1.6+.
+- Require Python 3.11+, PyTorch 2.15.0+, filelock 4.3.2+ and Pydantic 2.14.2+. Require Typer 0.16+ for current Click compatibility. The report extra requires Jinja 3.1.6+.
 - Add floating conversion residuals, signed-zero checks, experiment bundle verification and a process-level benchmark.
 - Bind extracted activation identities to actual attended tokens.
 

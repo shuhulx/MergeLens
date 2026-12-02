@@ -9,6 +9,7 @@ The stable release covers checkpoint measurement, declared transformation verifi
 | Dense floating-point conversion verification | `verify-conversion` | `mergelens.precise.conversion.verify_conversion` | `mergelens.conversion.v1` |
 | Ordered checkpoint series | `series` | `mergelens.series.analyze_series` | `mergelens.series.v1` |
 | Plain LoRA adapter inspection | `inspect-adapter` | `mergelens.series.adapter.inspect_adapter` | `mergelens.adapter.v1` |
+| Offline Plotly comparison report (report extra) | `compare --report` | `mergelens.generate_report` | HTML output |
 | Static comparison and MergeKit diagnostics | `compare`, `diagnose` | `mergelens.compare_models`, `mergelens.diagnose_config` | Existing result fields documented in the migration guide |
 
 Within the 3.x series, consumers can rely on these command names, documented options, Python call signatures and result fields. Releases may add options, keyword arguments, result fields and status reasons. Consumers should tolerate unfamiliar fields and inspect coverage, status and reason fields before using a measurement. Numerical fixes may change a result within its documented measurement contract. Changes to that contract or incompatible changes to an existing versioned JSON format require a new schema identifier and migration notes. Pin the package version and input digests for numerical reproducibility.

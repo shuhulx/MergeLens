@@ -26,13 +26,13 @@ classifiers = [
 ]
 dependencies = [
     "torch>=2.15.0",
-    "filelock>=4.2.1",
+    "filelock>=4.3.2",
     "safetensors>=0.4",
     "huggingface-hub>=0.20",
     "typer>=0.16,<1",
     "rich>=13.0",
     "pyyaml>=6.0",
-    "pydantic>=2.4.0,<3",
+    "pydantic>=2.14.2,<3",
     "numpy>=1.24",
 ]
 

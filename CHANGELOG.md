@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.0.post1
+
+- Refresh the package description, report previews and examples for checkpoint comparison and merge verification.
+- Clarify Python version coverage in the compatibility guide. Runtime behaviour and dependencies are unchanged from 3.0.0.
+
 ## 3.0.0
 
 - Promote the documented core workflows to Production/Stable with a 3.x compatibility policy. Research, inspection and research-bundle interfaces are experimental.

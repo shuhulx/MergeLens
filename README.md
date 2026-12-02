@@ -1,94 +1,106 @@
 # MergeLens
 
+MergeLens is a Python toolkit for comparing model checkpoints, verifying linear merges and inspecting LoRA adapters. It measures changes in weights across training snapshots and writes JSON and standalone HTML reports.
+
 [![CI](https://img.shields.io/github/actions/workflow/status/shuhulx/MergeLens/ci.yml?branch=main&style=flat&label=CI)](https://github.com/shuhulx/MergeLens/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/mergelens?style=flat)](https://pypi.org/project/mergelens/)
 [![Python](https://img.shields.io/pypi/pyversions/mergelens?style=flat)](https://pypi.org/project/mergelens/)
-[![License](https://img.shields.io/pypi/l/mergelens?style=flat)](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LICENSE)
+[![License](https://img.shields.io/pypi/l/mergelens?style=flat)](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/LICENSE)
 [![Stable status](https://img.shields.io/pypi/status/mergelens?style=flat)](https://pypi.org/project/mergelens/)
 [![PyPI downloads](https://static.pepy.tech/badge/mergelens)](https://pepy.tech/project/mergelens)
 
-See exactly which weights changed between model checkpoints, verify a declared linear merge or supported LoRA update, and follow parameter changes across training snapshots. MergeLens runs on local safetensors and writes standalone HTML reports and JSON evidence.
+## Installation
 
-[Run the demo](#quick-start) · [See report screenshots](#report-previews) · [Read the methods](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md) · [Review validation](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
+```sh
+python -m pip install "mergelens==3.0.0.post1"
+```
+
+Use Python 3.11 or 3.12 for the configurations covered by CI. For other tested environments and optional integrations, see the [compatibility guide](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/compatibility.md).
 
 ## Quick start
 
-Install on Python 3.11 or 3.12 and run this demo in an empty directory. It generates two tiny checkpoints locally.
+In an empty directory, create two small checkpoints and compare their weights. The example runs on CPU without downloading a model.
 
 ```sh
-python -m pip install mergelens
-```
-
-```sh
-python - <<'PY'
+python - <<'PYTHON'
 import numpy as np
 from safetensors.numpy import save_file
 
-save_file({"proj.weight": np.array([1.0, 0.0])}, "base.safetensors")
-save_file({"proj.weight": np.array([1.0, 1e-10])}, "candidate.safetensors")
-PY
-mergelens compare base.safetensors candidate.safetensors --precise --json diff.json --report diff.html
+save_file({"proj.weight": np.array([[1.0, 0.0]])}, "base.safetensors")
+save_file({"proj.weight": np.array([[1.0, 1e-10]])}, "updated.safetensors")
+PYTHON
+
+mergelens compare base.safetensors updated.safetensors --precise --json diff.json --report diff.html
 ```
 
-Open `diff.html` and inspect the tensor row. One of two coordinates changed. The L2 displacement is 1e−10. The displayed cosine rounds to 1, while the separately measured cosine deficit is 5e−21. The JSON retains the input identities, full tensor coverage and unavailable measurements. [Precision policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md)
+Open `diff.html`. One weight changed by `1e-10`, even though the displayed cosine similarity rounds to 1. To read the same measurements in Python, call the comparison function directly.
 
-## Stable checkpoint workflows
+```python
+from mergelens.precise import compare_checkpoints
 
-| Task | Command | Guide |
-|---|---|---|
-| Count changed coordinates and measure displacement | `mergelens compare BASE CANDIDATE --precise` | [Precision and coverage](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md) |
-| Check a linear merge or supported plain LoRA update | `mergelens verify-recipe RECIPE.json CANDIDATE` | [Recipes and residuals](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md) |
-| Measure LoRA update energy and rank | `mergelens inspect-adapter BASE ADAPTER --module-contract untied_torch_linear` | [Adapter spectra](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md#inspect-plain-lora-factors) |
-| Track adjacent and cumulative changes | `mergelens series FIRST MIDDLE LAST` | [Checkpoint series](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md#follow-an-ordered-series) |
-| Check expected float rounding, including signed zero | `mergelens verify-conversion SOURCE CANDIDATE` | [Conversions and bundles](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/reproducibility.md) |
+result = compare_checkpoints("base.safetensors", "updated.safetensors")
+for tensor in result["tensors"]:
+    print(tensor["name"], tensor["status"], tensor.get("changed_count"))
+# proj.weight measured 1
+```
 
-The exact and recipe workflows stream bounded blocks on CPU. Dense SVDs and low-rank factor calculations have separate size limits. [Compatibility policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md)
+## Features
 
-## Report previews
+| Task | What to use |
+| --- | --- |
+| Compare two checkpoints | Use [precise comparison](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/precise.md) to count changed weights, measure distances and see which tensors are missing or incompatible. |
+| Explore weight-space geometry | Compare tensor norms, directions and singular spectra. Supply a shared base to compare fine-tuning updates. The aggregate compatibility score is uncalibrated for predicting merge quality. [Metric limitations](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/LIMITATIONS.md) |
+| Verify a merge or conversion | Check a candidate against [specified linear coefficients or a plain LoRA recipe](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/precise.md), or [test a floating-point conversion](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/reproducibility.md). |
+| Inspect a LoRA adapter | Measure update size, numerical rank and singular values from [plain PEFT factors for untied dense linear layers](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/series.md#inspect-plain-lora-factors). |
+| Follow training checkpoints | Compare successive snapshots with each other and with the first snapshot. Inspect the [spectra of selected weight changes](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/series.md). |
 
-The checkpoint series report follows a one-coordinate perturbation and its reversal. Each adjacent comparison detects one change, and the cumulative comparison returns to zero. [Reproduce this report](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/series.md#follow-an-ordered-series)
+## Examples
 
-![Checkpoint series HTML report showing one changed coordinate on each adjacent comparison and zero changes from origin to restored](docs/images/checkpoint-series.png)
+With the quick-start files, track a weight change and its reversal.
+
+```sh
+mergelens series base.safetensors updated.safetensors base.safetensors \
+  --label origin --label perturbation --label restored \
+  --spectral-key proj.weight --report series.html
+```
+
+The adjacent steps each change one weight. The final checkpoint matches the first. The [checkpoint series guide](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/series.md) reproduces the report shown below. Use a new filename when saving another report.
+
+![Checkpoint series report showing one change at each step and zero differences between the first and last checkpoints](https://raw.githubusercontent.com/shuhulx/MergeLens/v3.0.0.post1/docs/images/checkpoint-series.png)
+
+To try merge verification, run these commands from the root of a [v3.0.0.post1 source checkout](https://github.com/shuhulx/MergeLens/tree/v3.0.0.post1). The script creates two tiny source checkpoints, a 25/75 blend and its recipe in a new directory.
+
+```sh
+python examples/precise_fixtures.py merge-demo
+mergelens verify-recipe merge-demo/correct.json merge-demo/blend.safetensors
+```
+
+The verifier reports `consistent`. Using `merge-demo/wrong.json` instead reverses the coefficients and produces a mismatch.
+
+### Research examples
+
+- [Check a MergeKit merge](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/VALIDATION.md#reproduce-the-mergekit-positive-and-negative-controls). Merge two small Llama checkpoints, verify the resulting weights, then reverse the coefficients to see where the result disagrees.
+- [Compare Pythia training steps](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/VALIDATION.md#precision-transformations-and-training-snapshots). See how far Pythia-70M moved between steps 1000, 2000 and 3000, both within individual blocks and across the checkpoint.
+
+## Experimental features
+
+The [research commands](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/research.md) compare saved representations on matched inputs using linear CKA and principal angles, inspect SAE decoder features, and test model-lineage hypotheses against known histories. On 11 examples, normalized L2 selected the documented source six times and the wrong source five times. Weight similarity alone cannot identify a parent checkpoint or a distillation teacher.
+
+The [intervention examples](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/inspection.md) compare inspection rankings and measure how affine interventions change recorded vectors. In a held-out Pythia experiment with a budget of two MLP modules, spectral ranking recovered 26.55% of the measured effect, compared with 32.97% for normalized L2 and 33.33% in expectation for uniform selection.
 
 <details>
-<summary>Experimental inspection budget report</summary>
+<summary>View the ranking report for attention modules</summary>
 
-The report compares the share of measured effect recovered by each ranking at a fixed module budget. [Reproduce the inspection study](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/inspection.md)
-
-![Inspection budget HTML report listing recovered effect by ranking and module budget](docs/images/inspection-budget.png)
+![Inspection report comparing the effect recovered by different module rankings at each budget](https://raw.githubusercontent.com/shuhulx/MergeLens/v3.0.0.post1/docs/images/inspection-budget.png)
 
 </details>
 
-## What the checks establish
+## Documentation
 
-- **A real MergeKit invocation.** MergeKit 0.1.5 combined two small, locally generated Llama checkpoints using weights 1 and 3 with normalization enabled. The declared 0.25/0.75 recipe reproduced all 3,376 coordinates across 12 tensors at zero tolerance. Reversing the coefficients produced 3,243 violations. The dyadic input values make exact arithmetic possible in this fixture. [Reproduction instructions](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
-- **Plain LoRA.** A 3 × 4 linear-weight fixture generated and merged with PEFT gave a pre-rounding update norm of 5.1028485 and numerical rank 2. The compact calculation works on the adapter factors. Optimized libraries can round the final stored weights differently. [Supported adapter contract](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/precise.md)
-- **Pythia training snapshots.** Between steps 1000 and 3000 of Pythia-70M, 70,410,273 of 70,426,624 represented coordinates changed. Whole-checkpoint symmetric relative L2 was 0.844296. Direct NumPy calculations reproduced the per-block and whole-checkpoint values. These snapshots have a documented training history. Similarity measurements alone cannot establish descent, distinguish all shared-base models, or identify a distillation teacher. [Validation and limitations](https://github.com/shuhulx/MergeLens/blob/v3.0.0/VALIDATION.md)
+[Python API and CLI reference](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/compatibility.md) · [Migration](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/MIGRATION.md) · [Changelog](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/CHANGELOG.md) · [Validation](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/VALIDATION.md)
 
-## Experimental studies
+For paired evaluations of model behaviour after fine-tuning, see [FineTuneCheck](https://github.com/shuhulx/FineTuneCheck).
 
-The study commands and bundle verifier are experimental in 3.x. Pin the release when saving or reproducing study results. [Compatibility policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md)
+## Contributing and citation
 
-| Question | Command | Interpretation |
-|---|---|---|
-| Can a structural rule retrieve a documented weight source from a declared pool? | `mergelens research relationships` | Compares selections and abstentions with known labels. Unknown histories stay unscored. |
-| How do representations change on the same inputs? | `mergelens research representations` | Linear CKA and sample-space principal angles on aligned saved activations |
-| How are selected SAE decoder rows oriented? | `mergelens research sae-decoder` | Row norms and within-dictionary cosine similarities |
-| Which inspection order recovers more measured effect at a fixed cost? | `mergelens inspection rank` | Budgeted yields against uniform, depth and grouped shuffle controls |
-| How do two declared affine interventions affect recorded vectors? | `mergelens inspection affine` | Operator spectra, order effects and projection geometry |
-
-On an exploratory roster of 11 cases, normalized L2 retrieved a documented source six times and a wrong source five times. On a separate held-out Pythia MLP restoration condition, a spectral ranking recovered 26.55% of measured effect at a two-module budget. Normalized L2 recovered 32.97% and uniform selection had an expected yield of 33.33%. These finite experiments establish neither reliable ancestry attribution nor a ranking advantage. Operator geometry alone cannot establish behavioural mediation. [Methods, examples and API](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/research.md) · [Inspection controls](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/inspection.md)
-
-## Existing comparison tools
-
-`mergelens compare MODEL_A MODEL_B` offers weight, spectral and optional aligned-activation diagnostics. Add `--base SHARED_BASE` for task vectors. Its aggregate merge-compatibility heuristic has no established calibration against real merge outcomes. `mergelens diagnose merge.yaml` checks the supported MergeKit configuration subset. A generated configuration marked `schema_validated` passed the installed parser. [Interpretation limits](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LIMITATIONS.md)
-
-The 3.x policy covers documented core commands, Python entry points and result fields. Release validation covers CPU workloads on Python 3.11 and 3.12 with PyTorch 2.15.0. [Compatibility policy](https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md)
-
-Install `mergelens[report]` for the legacy Plotly report or `mergelens[mcp]` for the MCP server. Run `mergelens --help` to list commands and `mergelens serve` to start the MCP server.
-
-## Project
-
-[FineTuneCheck](https://github.com/shuhulx/FineTuneCheck) is the companion tool for investigating how fine-tuning changes model behavior.
-
-Apache-2.0. For research use, cite the software version and retain the input weight identities alongside the results. [Citation](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CITATION.cff) · [License](https://github.com/shuhulx/MergeLens/blob/v3.0.0/LICENSE) · [Migration](https://github.com/shuhulx/MergeLens/blob/v3.0.0/MIGRATION.md) · [Changelog](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CHANGELOG.md) · [Contributing](https://github.com/shuhulx/MergeLens/blob/v3.0.0/CONTRIBUTING.md) · [Security reporting](https://github.com/shuhulx/MergeLens/blob/v3.0.0/SECURITY.md)
+See the [contribution guide](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/CONTRIBUTING.md) to report a bug or propose a change. Cite the version you used with the [software citation](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/CITATION.cff). MergeLens is distributed under the [Apache 2.0 license](https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/LICENSE).

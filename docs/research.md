@@ -1,8 +1,8 @@
-# Experimental artifact studies
+# Experimental checkpoint and representation analysis
 
-The commands below read local files. The optional JSON and standalone HTML outputs require new destination paths.
+Run the examples from the root of a v3.0.0 source checkout with MergeLens installed. They read local files and write JSON or standalone HTML to new output paths.
 
-## Candidate-source retrieval
+## Comparing possible checkpoint sources
 
 ```sh
 mergelens research relationships examples/relationships/manifest.json --json retrieval.json --report retrieval.html
@@ -10,7 +10,7 @@ mergelens research relationships examples/relationships/manifest.json --json ret
 
 The example supplies 11 exploratory cases from two public model families and two constructed control families. Each compares a 32 × 32 coordinate slice or synthetic matrix to an explicit candidate pool. Sources, coordinate scope, selection, exclusions, thresholds and evidence digest live in the specification. Each observation reports matched and expected coordinates. The examples include Pythia training steps, SmolLM2 instruction tuning, independent starts of a small linear regressor, a shared-base sibling, an adapter update, a cast, a missing source and distinct histories yielding identical arrays. [Pythia](https://huggingface.co/EleutherAI/pythia-70m) · [SmolLM2 instruction checkpoint](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct)
 
-For each requested metric the rule selects the unique best candidate passing the specified threshold. Ties and incomplete candidate coverage cause abstention. A correct retrieval selects one documented source present in the declared pool. Correct abstention requires independent evidence that every eligible source is absent. Unknown truth remains unscored. Teacher-output distillation lies outside the weight-source estimand. Overlap of model identities or family identifiers across declared splits is rejected. The protocol relies on accurate family and source declarations. SHA-256 binds the evidence to those declarations without authenticating the history.
+For each requested metric the rule selects the unique best candidate passing the specified threshold. Ties and incomplete candidate coverage cause abstention. A correct retrieval selects one documented source present in the declared pool. Correct abstention requires independent evidence that every eligible source is absent. Unknown truth remains unscored. This procedure compares weight sources. It cannot identify a teacher whose outputs were used for distillation. Overlap of model identities or family identifiers across declared splits is rejected. The protocol relies on accurate family and source declarations. SHA-256 binds the evidence to those declarations without authenticating the history.
 
 On this finite roster, normalized L2 selected a documented source in 6 cases and a wrong source in 5. Leading-left-subspace overlap selected 4 correctly, 5 incorrectly and abstained on 2 cases with a source present. The exactly equal dyadic copy and distinct-parent blend give the same observations and retrieval decision, with different historical answers. No independent family sample supports a population error interval. The additional structural measurements did not improve source retrieval on this roster.
 

@@ -2,7 +2,7 @@
 
 ## Follow an ordered series
 
-Supply two or more immutable local safetensors checkpoints in observation order. A path can name a single file or a standard indexed checkpoint directory. Labels are optional and must be distinct. This constructed example changes one coordinate and then restores the original snapshot.
+Supply two or more immutable local safetensors checkpoints in observation order. A path can name a single file or a standard indexed checkpoint directory. Labels are optional and must be distinct. From the root of a v3.0.0 source checkout, run the example below to change one weight and then restore it.
 
 ```sh
 python examples/precise_fixtures.py series-fixture
@@ -34,7 +34,7 @@ On selected finite 2-D float tensors, a CPU float64 SVD of the scaled coordinate
 
 ## Inspect plain LoRA factors
 
-For supported float32 adapters saved by PEFT 0.21.3 or 0.22.0 targeting explicitly declared untied dense linear weights, inspect the effective update before adding it to the base. Both producer versions were exercised against the local merge fixture. Inspection itself uses the core MergeLens dependencies.
+For supported float32 adapters saved by PEFT 0.21.3 or 0.22.0 targeting explicitly declared untied dense linear weights, inspect the effective update before adding it to the base. Both producer versions were exercised against the local merge fixture. The fixture generator requires one of those PEFT versions. Inspection itself uses the core MergeLens dependencies. Start this example from the root of the source checkout.
 
 ```sh
 python examples/precise_lora_fixture.py adapter-fixture

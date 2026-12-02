@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "mergelens"
 dynamic = ["version"]
-description = "Compare checkpoints, verify merge recipes and study representation drift and inspection yields."
+description = "Model checkpoint analysis, weight-space diagnostics, LoRA inspection and merge verification."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
@@ -46,12 +46,12 @@ all = ["mergelens[report,mcp]"]
 mergelens = "mergelens.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/shuhulx/mergelens"
-Repository = "https://github.com/shuhulx/mergelens"
+Homepage = "https://github.com/shuhulx/MergeLens"
+Repository = "https://github.com/shuhulx/MergeLens"
 Issues = "https://github.com/shuhulx/MergeLens/issues"
-Documentation = "https://github.com/shuhulx/MergeLens/blob/v3.0.0/README.md"
-Changelog = "https://github.com/shuhulx/MergeLens/blob/v3.0.0/CHANGELOG.md"
-"Compatibility Policy" = "https://github.com/shuhulx/MergeLens/blob/v3.0.0/docs/compatibility.md"
+Documentation = "https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/README.md"
+Changelog = "https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/CHANGELOG.md"
+"Compatibility Policy" = "https://github.com/shuhulx/MergeLens/blob/v3.0.0.post1/docs/compatibility.md"
 
 [tool.hatch.build]
 exclude = [

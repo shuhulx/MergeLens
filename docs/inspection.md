@@ -1,6 +1,6 @@
 # Inspection budgets and matched affine controls
 
-These experimental tools compare declared rankings with independently recorded yields, and quantify the geometry of two small affine maps. Both read local JSON. The synthetic example has three candidates with yields 1, 2 and 4 and two noncommuting orthogonal projection matrices.
+Use the experimental commands below to compare module rankings or inspect a pair of affine interventions. From the root of a v3.0.0 source checkout, generate the example inputs and reports. The ranking example uses three modules with measured effects of 1, 2 and 4. The affine example uses two orthogonal projectors whose order changes the result.
 
 ```sh
 python examples/inspection/generate.py inspection-inputs
